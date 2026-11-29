@@ -1,10 +1,10 @@
-# Danh m?c route v? API
+# Danh mục route và API
 
-Tr?ch t? m? ngu?n ng?y 30/11/2026. Danh m?c bao g?m c? m? ?ang t?t trong mode simple; endpoint t?n t?i kh?ng c? ngh?a t?i kho?n n?o c?ng ???c g?i.
+Trích từ mã nguồn ngày 30/11/2026. Danh mục bao gồm cả mã đang tắt trong mode simple; endpoint tồn tại không có nghĩa tài khoản nào cũng được gọi.
 
 ## Frontend
 
-| Route | Ph?m vi | Ngu?n |
+| Route | Phạm vi | Nguồn |
 |---|---|---|
 | `/[...legacy]` | simple + full (role checks where required) | [page.tsx](../frontend/app/[...legacy]/page.tsx) |
 | `/about` | simple + full (role checks where required) | [page.tsx](../frontend/app/about/page.tsx) |
