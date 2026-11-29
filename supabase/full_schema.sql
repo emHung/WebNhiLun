@@ -394,6 +394,7 @@ alter table public.story_likes enable row level security;
 alter table public.profile_documents enable row level security;
 revoke all on public.stories,public.story_likes,public.profile_documents from anon,authenticated;
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values ('profile-docs','profile-docs',false,15728640,array['application/pdf','image/jpeg','image/png']) on conflict(id) do nothing;
+create table if not exists public.site_content(content_key text primary key,content_html text not null,updated_at timestamptz not null default now());
 do $$ declare t text; begin
  foreach t in array array['profiles','organizations','activities','applications','certificates','notifications','favorites','system_themes','site_content','stories','story_likes','profile_documents'] loop
    execute format('create trigger emit_change after insert or update or delete on public.%I for each row execute function private.notify_change()',t);

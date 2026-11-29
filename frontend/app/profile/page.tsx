@@ -1,10 +1,11 @@
+import { SIMPLE_MODE } from "@/lib/product-scope";
 import { Suspense } from "react";
-import { ProfilePage } from "@/components/portal/ProfilePage";
 
-export default function Page() {
-  return (
-    <Suspense>
-      <ProfilePage />
-    </Suspense>
-  );
+export default async function Page() {
+  if (SIMPLE_MODE) {
+    const { SimpleProfilePage } = await import("@/components/simple/SimpleProfilePage");
+    return <Suspense><SimpleProfilePage /></Suspense>;
+  }
+  const { ProfilePage } = await import("@/components/portal/ProfilePage");
+  return <Suspense><ProfilePage /></Suspense>;
 }

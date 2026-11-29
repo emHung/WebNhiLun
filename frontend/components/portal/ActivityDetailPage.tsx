@@ -1,4 +1,5 @@
 "use client";
+import { SIMPLE_MODE } from "@/lib/product-scope";
 import { MediaImage } from "@/components/portal/MediaImage";
 
 import Link from "next/link";
@@ -459,13 +460,15 @@ export function ActivityDetailPage({ identifier }: { identifier: string }) {
                   </div>
                 </div>
                 <div className="action-bottom-buttons-row">
-                  <button
-                    type="button"
-                    className="btn-action-outline-half"
-                    onClick={saveFavorite}
-                  >
-                    <i className="ri-heart-line" /> Lưu hoạt động
-                  </button>
+                  {!SIMPLE_MODE && (
+                    <button
+                      type="button"
+                      className="btn-action-outline-half"
+                      onClick={saveFavorite}
+                    >
+                      <i className="ri-heart-line" /> Lưu hoạt động
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn-action-outline-half"

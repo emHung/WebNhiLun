@@ -3,6 +3,7 @@ import json
 from starlette.responses import JSONResponse
 
 from app.core.config import get_settings
+from app.core.product_scope import is_enabled_api
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -39,6 +40,8 @@ class RequestProtection:
 
         if settings.app_env == "production" and scope.get("scheme") != "https":
             return await reject(400, "Yêu cầu phải sử dụng kết nối HTTPS.")
+        if not is_enabled_api(scope["path"], settings.app_mode):
+            return await reject(404, "Không tìm thấy chức năng.")
         if scope["method"] in {"POST", "PUT", "PATCH", "DELETE"}:
             headers = dict(scope.get("headers", []))
             content_type = headers.get(b"content-type", b"").lower()

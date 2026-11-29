@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { LiveDataSync } from "@/components/portal/LiveDataSync";
 import { LegacyStyles } from "@/components/portal/LegacyStyles";
-import { ThemeSync } from "@/components/portal/ThemeSync";
 import { SessionGuard } from "@/components/portal/SessionGuard";
+import { SIMPLE_MODE } from "@/lib/product-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +11,13 @@ export const metadata: Metadata = {
   description: "Cổng kết nối và quản lý hoạt động tình nguyện",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const fullMode = SIMPLE_MODE ? null : {
+    LiveDataSync: (await import("@/components/portal/LiveDataSync")).LiveDataSync,
+    ThemeSync: (await import("@/components/portal/ThemeSync")).ThemeSync,
+  };
   return (
     <html lang="vi">
       <head>
@@ -26,10 +29,10 @@ export default function RootLayout({
         <link rel="stylesheet" href="/legacy/css/components.css" />
         <LegacyStyles />
       </head>
-      <body>
-        <LiveDataSync />
+      <body data-app-mode={SIMPLE_MODE ? "simple" : "full"}>
+        {fullMode && <fullMode.LiveDataSync />}
         <SessionGuard />
-        <ThemeSync />
+        {fullMode && <fullMode.ThemeSync />}
         {children}
       </body>
     </html>

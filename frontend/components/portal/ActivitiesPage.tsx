@@ -1,4 +1,5 @@
 "use client";
+import { SIMPLE_MODE } from "@/lib/product-scope";
 import { MediaImage } from "@/components/portal/MediaImage";
 
 import Link from "next/link";
@@ -444,13 +445,15 @@ export function ActivitiesPage() {
                     >
                       Đăng ký ngay
                     </Link>
-                    <button
-                      type="button"
-                      className="btn-card-detail"
-                      onClick={() => favorite(activity)}
-                    >
-                      <i className="ri-heart-line" /> Lưu
-                    </button>
+                    {!SIMPLE_MODE && (
+                      <button
+                        type="button"
+                        className="btn-card-detail"
+                        onClick={() => favorite(activity)}
+                      >
+                        <i className="ri-heart-line" /> Lưu
+                      </button>
+                    )}
                   </div>
                 </article>
               ))}

@@ -1,4 +1,5 @@
 "use client";
+import { SIMPLE_MODE } from "@/lib/product-scope";
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
@@ -33,6 +34,7 @@ export function AdminNavTabs({ current }: { current: "moderation" | "stories" | 
       >
         <i className="ri-shield-check-line" /> Kiểm duyệt & Nhật ký
       </Link>
+      {!SIMPLE_MODE && (
       <Link
         href="/admin/stories"
         className={`btn ${current === "stories" ? "btn-primary" : "btn-outline"} btn-sm`}
@@ -40,6 +42,8 @@ export function AdminNavTabs({ current }: { current: "moderation" | "stories" | 
       >
         <i className="ri-book-read-line" /> Quản lý Câu chuyện
       </Link>
+      )}
+      {!SIMPLE_MODE && (
       <Link
         href="/admin/theme-settings"
         className={`btn ${current === "themes" ? "btn-primary" : "btn-outline"} btn-sm`}
@@ -47,6 +51,7 @@ export function AdminNavTabs({ current }: { current: "moderation" | "stories" | 
       >
         <i className="ri-palette-line" /> Bảng màu & Giao diện
       </Link>
+      )}
     </div>
   );
 }

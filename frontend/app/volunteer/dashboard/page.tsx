@@ -1,10 +1,11 @@
+import { SIMPLE_MODE } from "@/lib/product-scope";
 import { Suspense } from "react";
-import { VolunteerDashboardPage } from "@/components/portal/VolunteerDashboardPage";
 
-export default function Page() {
-  return (
-    <Suspense>
-      <VolunteerDashboardPage />
-    </Suspense>
-  );
+export default async function Page() {
+  if (SIMPLE_MODE) {
+    const { SimpleVolunteerDashboard } = await import("@/components/simple/SimpleVolunteerDashboard");
+    return <Suspense><SimpleVolunteerDashboard /></Suspense>;
+  }
+  const { VolunteerDashboardPage } = await import("@/components/portal/VolunteerDashboardPage");
+  return <Suspense><VolunteerDashboardPage /></Suspense>;
 }

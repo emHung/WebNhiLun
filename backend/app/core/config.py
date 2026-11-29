@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     volunteer_points_per_hour: int = 4
     volunteer_rank_thresholds: str = "200,500,1000"
     app_env: Literal["development", "test", "production"] = "development"
+    app_mode: Literal["simple", "full"] = "simple"
     supabase_url: str = "https://placeholder-project.supabase.co"
     supabase_publishable_key: str | None = None
     supabase_secret_key: str | None = None

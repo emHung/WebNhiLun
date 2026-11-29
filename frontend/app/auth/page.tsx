@@ -1,4 +1,5 @@
 "use client";
+import { SIMPLE_MODE } from "@/lib/product-scope";
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -95,7 +96,9 @@ function AuthForm() {
   }
 
   async function destinationFromVerifiedProfile() {
-    const profile = await apiRequest<{ role: string; requires_mfa: boolean }>("/auth/me");
+    const profile = await apiRequest<{ role: string; requires_mfa: boolean }>(
+      "/auth/me",
+    );
     const {
       data: { user },
     } = await createClient().auth.getUser();
@@ -303,9 +306,7 @@ function AuthForm() {
           <li>
             <a href="/activities">Hoạt động</a>
           </li>
-          <li>
-            <a href="/stories">Stories</a>
-          </li>
+          <li>{!SIMPLE_MODE && <a href="/stories">Stories</a>}</li>
           <li>
             <a href="/about">Giới thiệu</a>
           </li>

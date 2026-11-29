@@ -1385,3 +1385,22 @@ body:has(.notification-page) .portal-main {
 .stories-pagination {
   grid-column: 1 / -1;
 }
+
+.simple-page { padding: 24px; }
+.simple-page h1, .simple-page h2 { margin-bottom: 12px; }
+.simple-page p { margin-bottom: 12px; }
+.simple-hero { margin-bottom: 20px; }
+.simple-actions, .simple-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.simple-heading { justify-content: space-between; margin-bottom: 16px; }
+.simple-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.simple-steps strong { font-size: 1.5rem; color: var(--primary-color); }
+.simple-steps h2 { font-size: 1.1rem; }
+.simple-form { max-width: 900px; display: grid; gap: 16px; }
+.simple-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.simple-form label { display: grid; gap: 6px; font-weight: 600; }
+.simple-form input, .simple-form textarea, .simple-heading select { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-color, white); color: var(--text-primary); font: inherit; }
+.simple-table { overflow-x: auto; }
+.simple-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.simple-table th, .simple-table td { padding: 14px 10px; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+.simple-table small { display: block; color: var(--text-secondary); margin-top: 5px; }
+@media (max-width: 700px) { .simple-page { padding: 16px; } .simple-steps, .simple-form-grid { grid-template-columns: 1fr; } }

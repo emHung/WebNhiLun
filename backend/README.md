@@ -1,25 +1,26 @@
 # VolunteerHub FastAPI
 
+> Tài liệu hiện hành: [kiến trúc](../docs/01-system-architecture.md), [API/routes](../docs/04-api-and-routes.md), [chạy local](../docs/05-local-setup.md), [rà soát 30/11/2026](../docs/06-review-2026-11-30.md). Kết quả kiểm thử DB thật bên dưới là ghi nhận lịch sử, không phải kết quả chạy lại trong đợt này. Wizard hiện không tự tạo project, bootstrap DB hoặc seed.
+
 FastAPI là lớp API nghiệp vụ của ứng dụng. Dịch vụ xác thực Supabase access token, tải role hiện tại từ `public.profiles`, thực thi truy vấn PostgreSQL và chỉ dùng khóa bí mật cho thao tác Storage phía máy chủ.
 
 ## Chạy ở máy phát triển
 
 1. Dùng Python 3.11 trở lên.
-2. Tạo `backend/.env` từ `.env.example` và điền `SUPABASE_URL`, `SUPABASE_DB_URL`, publishable key, JWKS URL và Secret Key phía server. Secret Key chỉ được dùng trong backend cho Storage/seed admin; không đặt ở frontend.
+2. Tạo `backend/.env` từ `.env.example` (hoặc chạy `start.bat` ở thư mục gốc để tự tạo). Secret Key chỉ dùng trong backend cho Storage/seed admin; không đặt ở frontend.
 3. Đặt mật khẩu riêng tối thiểu 12 ký tự cho ba tài khoản demo trong `DEMO_PASSWORD_USR_001`, `DEMO_PASSWORD_USR_002` và `DEMO_PASSWORD_USR_003`. Bật `DEMO_LOGIN_ENABLED=true` khi cần nút đăng nhập demo ở môi trường phát triển; endpoint luôn bị khóa ở production.
-4. Trong thư mục `backend`, cài dependency từ `requirements.txt`.
-5. Chạy `uvicorn app.main:app --reload`; tài liệu OpenAPI ở `/docs`, trạng thái API ở `/api/v1/health`.
-
-Schema và dữ liệu đã được kiểm tra trực tiếp qua kết nối PostgreSQL của backend đúng project ứng dụng. MCP hiện vẫn trỏ khác project; không dùng MCP đó để sửa dữ liệu ứng dụng. Migration bổ sung được áp dụng qua `scripts/migrate_repair.py`, có kiểm tra đích, transaction và checksum. Báo cáo kiểm tra hiện tại: `VolunteerHub_Docs/17-repair-verification.md` ở thư mục gốc.
+4. Chế độ phạm vi `APP_MODE=simple` (mặc định) chỉ bật 6 module lõi và trả 404 cho các prefix mở rộng (`/stories`, `/admin/stories`, `/admin/themes`, `/me/favorites`, `/me/story-likes`, `/me/documents`); đặt `APP_MODE=full` để mở toàn bộ.
+5. Trong thư mục `backend`, cài dependency từ `requirements.txt` rồi chạy `uvicorn app.main:app --reload`; tài liệu OpenAPI ở `/docs`, trạng thái API ở `/api/v1/health`.
 
 ## API đã có
 
-- Auth: `GET /api/v1/auth/me`, đăng nhập demo có giới hạn tốc độ và chỉ bật khi cấu hình.
-- Hồ sơ, yêu thích, thông báo và đơn đăng ký cá nhân.
+- Auth (`auth_routes.py` & `api.py`): `POST /api/v1/auth/login`, `/register`, `/recover`, `/activity`, `/demo-login/{role}` và `GET /api/v1/auth/me` (có rate limit và kiểm tra phiên idle/max-age).
+- Hồ sơ, thông báo và đơn đăng ký cá nhân (`/me/profile`, `/me/avatar`, `/me/applications`, `/notifications`).
 - Danh sách/chi tiết hoạt động công khai, nộp đơn và hủy đơn.
 - Organizer: danh sách hoạt động/ứng viên, duyệt đơn, điểm danh, xuất CSV, tạo hoạt động và tải banner/tài liệu tổ chức lên Storage.
-- Admin: duyệt tổ chức/hoạt động, xem audit log, xem và kích hoạt theme.
-- Chứng nhận: danh sách cá nhân và xác minh công khai theo mã.
+- Admin: duyệt tổ chức/hoạt động, xem và xuất audit log (`ADMIN_MFA_REQUIRED=true` yêu cầu AAL2 MFA cho thao tác admin).
+- Chứng nhận: danh sách cá nhân, tải PDF (`GET /api/v1/certificates/{code}/pdf`) và xác minh công khai theo mã.
+- Module mở rộng khi `APP_MODE=full`: Stories (`/stories`, `/stories/upload-image`, `/stories/{id}/like`, `/admin/stories`), yêu thích (`/me/favorites`), tài liệu cá nhân (`/me/documents`) và theme (`/admin/themes`).
 - Upload giấy tờ dùng bucket riêng `organization-docs`; API cấp signed URL ngắn hạn cho admin xem tài liệu.
 
 Các thay đổi nghiệp vụ quan trọng chạy trong transaction PostgreSQL. Việc nộp đơn khóa hoạt động để kiểm tra sức chứa; unique constraint ngăn một tài khoản nộp trùng. Điểm danh tạo chứng nhận và cộng giờ trong cùng transaction.

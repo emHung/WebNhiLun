@@ -1,6 +1,7 @@
 "use client";
 import { MediaImage } from "@/components/portal/MediaImage";
 import Link from "next/link";
+import { SIMPLE_MODE } from "@/lib/product-scope";
 import { NotificationBell } from "./NotificationBell";
 import { useNotificationSummary } from "@/hooks/use-notifications";
 import { useRouter } from "next/navigation";
@@ -53,9 +54,21 @@ export function VolunteerWorkspaceFrame({
     document.body.classList.add("profile-layout");
     return () => document.body.classList.remove("profile-layout");
   }, []);
+  const visibleMenu = SIMPLE_MODE
+    ? menu.filter(
+        ([, label]) =>
+          ![
+            "Stories",
+            "Dashboard",
+            "Lịch hoạt động",
+            "Yêu thích",
+            "Cài đặt",
+          ].includes(label),
+      )
+    : menu;
   const links =
     profile?.role && profile.role !== "volunteer"
-      ? menu
+      ? visibleMenu
           .filter(
             (row) =>
               !["Dashboard", "Hoạt động của tôi", "Chứng nhận"].includes(
@@ -71,7 +84,7 @@ export function VolunteerWorkspaceFrame({
                 : "/organizer/manage",
             ],
           ])
-      : menu;
+      : visibleMenu;
   return (
     <div className="profile-app-container volunteer-workspace">
       <aside className="profile-sidebar">
@@ -158,7 +171,9 @@ export function VolunteerWorkspaceFrame({
               {userOpen && (
                 <div className="workspace-account-menu">
                   <Link href="/profile">Hồ sơ cá nhân</Link>
-                  <Link href="/profile?tab=settings">Cài đặt</Link>
+                  {!SIMPLE_MODE && (
+                    <Link href="/profile?tab=settings">Cài đặt</Link>
+                  )}
                   <button
                     type="button"
                     onClick={async () => {

@@ -4,6 +4,7 @@
 # Environment secrets and local build artifacts
 .env
 .env.*
+.env-setup-*
 !.env.example
 node_modules/
 .venv/

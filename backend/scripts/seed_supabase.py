@@ -186,7 +186,9 @@ async def apply_public_reference_data(data: dict) -> None:
         auth_ids = _ensure_demo_auth_users(data)
         async with conn.transaction():
             marketing_path = ROOT / "backend/data/marketing_content.json"
-            if marketing_path.exists():
+            if marketing_path.exists() and await conn.fetchval(
+                "select has_table_privilege(current_user, 'public.site_content', 'INSERT')"
+            ):
                 marketing = json.loads(marketing_path.read_text(encoding="utf-8"))
                 for content_key, content_html in marketing.items():
                     if content_key in {"aboutContent", "storiesContent"} and isinstance(content_html, str):

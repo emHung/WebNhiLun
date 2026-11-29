@@ -2,6 +2,7 @@
 import { MediaImage } from "@/components/portal/MediaImage";
 
 import Link from "next/link";
+import { SIMPLE_MODE } from "@/lib/product-scope";
 import { NotificationBell } from "./NotificationBell";
 import { imageUrl } from "@/lib/media";
 import { usePathname, useRouter } from "next/navigation";
@@ -111,14 +112,16 @@ export function PortalShell({ children }: { children: ReactNode }) {
                 Hoạt động
               </Link>
             </li>
-            <li className="vh-nav-item">
-              <Link
-                className={pathname.startsWith("/stories") ? "active" : ""}
-                href="/stories"
-              >
-                Stories
-              </Link>
-            </li>
+            {!SIMPLE_MODE && (
+              <li className="vh-nav-item">
+                <Link
+                  className={pathname.startsWith("/stories") ? "active" : ""}
+                  href="/stories"
+                >
+                  Stories
+                </Link>
+              </li>
+            )}
             <li className="vh-nav-item">
               <Link
                 className={pathname.startsWith("/about") ? "active" : ""}
@@ -151,7 +154,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
                 </Link>
               </li>
             )}
-            {role === "admin" && (
+            {role === "admin" && !SIMPLE_MODE && (
               <li className="vh-nav-item">
                 <Link href="/admin/theme-settings">Giao diện</Link>
               </li>
@@ -230,14 +233,20 @@ export function PortalShell({ children }: { children: ReactNode }) {
                       <i className="ri-user-line vh-user-item-icon" />
                       <span className="vh-user-item-title">Hồ sơ cá nhân</span>
                     </Link>
-                    <Link className="vh-user-item" href="/certificates">
-                      <i className="ri-award-line vh-user-item-icon" />
-                      <span className="vh-user-item-title">Chứng nhận</span>
-                    </Link>
-                    <Link className="vh-user-item" href="/schedule">
-                      <i className="ri-calendar-line vh-user-item-icon" />
-                      <span className="vh-user-item-title">Lịch hoạt động</span>
-                    </Link>
+                    {role === "volunteer" && (
+                      <Link className="vh-user-item" href="/certificates">
+                        <i className="ri-award-line vh-user-item-icon" />
+                        <span className="vh-user-item-title">Chứng nhận</span>
+                      </Link>
+                    )}
+                    {!SIMPLE_MODE && (
+                      <Link className="vh-user-item" href="/schedule">
+                        <i className="ri-calendar-line vh-user-item-icon" />
+                        <span className="vh-user-item-title">
+                          Lịch hoạt động
+                        </span>
+                      </Link>
+                    )}
                   </div>
                   <div className="vh-user-dropdown-footer">
                     <button className="vh-logout-btn" onClick={signOut}>
