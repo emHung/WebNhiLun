@@ -42,13 +42,13 @@ if not exist "frontend\node_modules\next" (
   ) else (
     call npm install
   )
-  set "NPM_ERR=%ERRORLEVEL%"
-  popd
-  if not "%NPM_ERR%"=="0" (
+  if errorlevel 1 (
+    popd
     echo Cai dat thu vien frontend that bai.
     pause
     exit /b 1
   )
+  popd
 )
 "backend\.venv\Scripts\python.exe" "scripts\start_local.py" %*
 set "RESULT=%ERRORLEVEL%"
