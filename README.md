@@ -27,6 +27,7 @@
 10. [Bảo mật và vận hành](#10-bảo-mật-và-vận-hành)
 11. [Kiểm thử và CI](#11-kiểm-thử-và-ci)
 12. [Tài liệu và hướng phát triển](#12-tài-liệu-và-hướng-phát-triển)
+13. [Bàn giao backend cho giảng viên](#13-bàn-giao-backend-cho-giảng-viên)
 
 ## 1. Giới thiệu và phạm vi
 
@@ -151,10 +152,11 @@ npm --prefix frontend ci
 
 | Lệnh | Tác dụng |
 |---|---|
-| `.\start.bat` | Đọc env; thiếu cấu hình thì mở setup; đủ thì chạy hai dịch vụ |
+| `.\start.bat` | Đọc env; thiếu cấu hình thì mở setup; chạy web/API/Funnel trong một CMD có bảng trạng thái |
+| `.\start.bat --local-only` | Chạy web/API trên máy, không công khai Funnel |
 | `.\start.bat --check` | Kiểm tra cấu hình/dependency, không đăng nhập hoặc ghi env |
 | `.\start.bat --setup-only` | Thiết lập Supabase và kiểm tra kết nối, chưa chạy web |
-| `.\start.bat --setup` | Thiết lập rồi chạy web |
+| `.\start.bat --setup` | Thiết lập rồi chạy web/API/Funnel |
 
 Wizard sử dụng Supabase CLI ghim phiên bản để đăng nhập qua trình duyệt, chọn project và lấy key. Mật khẩu DB nhập bằng ô ẩn; chỉ lưu env sau khi Auth/DB kiểm tra đạt. Nếu muốn tạo project mới, wizard mở Dashboard để bạn xem chi phí; **không tự tạo tài nguyên, chạy migration hoặc seed**.
 
@@ -169,7 +171,7 @@ Runtime yêu cầu tài khoản DB `volunteerhub_api`, không dùng `postgres` l
 
 Mẫu: [backend/.env.example](backend/.env.example) và [frontend/.env.example](frontend/.env.example). Không đưa secret, mật khẩu DB hoặc token CLI sang frontend/Git. Các giới hạn phiên, upload và rate limit cấu hình tại backend.
 
-Địa chỉ mặc định khi chạy: web `http://127.0.0.1:3000`, API `http://127.0.0.1:8000`. BAT đọc cổng từ cấu hình; cổng đang dùng sẽ khiến script dừng. Đóng từng cửa sổ hoặc nhấn Ctrl+C để dừng dịch vụ.
+Địa chỉ mặc định khi chạy: web `http://127.0.0.1:3000`, API `http://127.0.0.1:8000`. BAT đọc cổng từ cấu hình; cổng đang dùng sẽ khiến script dừng. Tất cả chạy trong một CMD có bảng trạng thái; nhấn Ctrl+C để dừng toàn bộ.
 
 Hướng dẫn chạy thủ công, Session pooler, lỗi DNS/CA và phân biệt check với readiness: [docs/05-local-setup.md](docs/05-local-setup.md).
 
@@ -189,11 +191,13 @@ WebNhiLun/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py             Khởi tạo FastAPI, middleware, lỗi và lifecycle
-│   │   ├── api.py              Endpoint nghiệp vụ
-│   │   ├── auth_routes.py      Endpoint xác thực
+│   │   ├── api.py              Ghép router nghiệp vụ
+│   │   ├── routers/            HTTP adapters theo phân hệ
+│   │   ├── auth_routes.py      HTTP adapter xác thực
 │   │   ├── schemas.py          Input contracts
 │   │   ├── core/              Config, DB, JWT, phiên, rate limit, scope
-│   │   └── services/          Upload, Storage, pagination, PDF/chứng nhận
+│   │   ├── repositories/      SQL, truy cập dữ liệu
+│   │   └── services/          Nghiệp vụ, transaction, Storage/PDF
 │   ├── scripts/               Migration, seed, verify, backup, monitoring
 │   ├── tests/                 Kiểm thử offline
 │   └── data/                  Nguồn seed/import
@@ -291,7 +295,7 @@ curl.exe "http://127.0.0.1:8000/api/v1/health/ready"
 
 Envelope thành công gồm `success`, `data`, `message`, `meta`. Lỗi được chuẩn hóa với `error`/`detail` và request ID tùy loại phản hồi. Dùng OpenAPI để xem payload/response cụ thể; upload sử dụng multipart theo endpoint.
 
-Tổng cộng **68 khai báo endpoint nghiệp vụ/auth** trong hai router tại lần đối chiếu; main.py còn có handler probe riêng. Module full bị backend chặn 404 khi simple bật. [Toàn bộ API và handler nguồn](docs/04-api-and-routes.md).
+Tổng cộng **74 thao tác API** tại lần đối chiếu 01/12/2026, gồm 68 contract cũ và 6 thao tác bổ sung. Handler probe không đưa vào OpenAPI. Module full bị backend chặn 404 khi simple bật. [Toàn bộ API và handler nguồn](docs/04-api-and-routes.md).
 
 ## 9. Dữ liệu và luồng nghiệp vụ
 
@@ -357,8 +361,8 @@ Trong môi trường CI mới, dependency kiểm thử bổ sung nằm ở `back
 
 | Kiểm tra | Ghi nhận gần nhất |
 |---|---|
-| Offline backend | 41 bài đạt trong đợt rà soát 30/11/2026 |
-| Frontend build/TypeScript | Đạt trên local và GitHub Actions ở commit `702d938` |
+| Offline backend | 101 bài đạt; hai integration test opt-in được chạy riêng và đạt, ngày 01/12/2026 |
+| Frontend build/TypeScript | Build local sau refactor đạt; CI của phiên bản đã publish trước đó xem workflow |
 | Bandit | Đạt ngưỡng CI; vẫn có cảnh báo dưới ngưỡng, xem báo cáo |
 | SonarQube Cloud | Scan chưa chạy do thiếu cấu hình; không coi là Quality Gate đạt |
 | DB/Auth/Storage thật | Chưa nghiệm thu lại trọn luồng trong đợt rà soát |
@@ -380,6 +384,21 @@ Các script verify ghi DB/Storage phải chạy ở môi trường thử nghiệ
 | [Báo cáo rà soát](docs/06-review-2026-11-30.md) | Phát hiện, kiểm tra đã chạy và giới hạn |
 | [Backend](backend/README.md) | Hướng dẫn và ghi nhận kỹ thuật bổ trợ |
 
-Ưu tiên tiếp theo: xử lý credential từng lộ; nghiệm thu sáu luồng trên project thử nghiệm; chốt hosting/domain và backup/alert; cân nhắc BFF nếu cần HttpOnly; tách dần `api.py` theo nghiệp vụ khi mở rộng. Chưa tuyên bố đã giảm bundle JavaScript chỉ vì đã rút gọn menu.
+Ưu tiên tiếp theo: xử lý credential từng lộ; nghiệm thu tài khoản Supabase thật trên project thử nghiệm; chốt hosting/domain và backup/alert; cân nhắc BFF nếu cần HttpOnly. Backend đã tách Router → Service → Repository. Chưa tuyên bố đã giảm bundle JavaScript chỉ vì đã rút gọn menu.
 
 Khi góp thay đổi, giữ đúng phạm vi module, không commit credential/dữ liệu riêng, kiểm tra happy path và quyền truy cập, cập nhật tài liệu nếu route/contract đổi. Repository hiện chưa có file LICENSE ở gốc; không mặc định suy ra giấy phép MIT hoặc quyền sử dụng tài sản bên thứ ba.
+
+## 13. Bàn giao backend cho giảng viên
+
+```powershell
+.\start.bat
+```
+
+`start.bat` mở FastAPI, chờ DB sẵn sàng rồi mở Next.js và **Tailscale Funnel**, tất cả trong một CMD có bảng trạng thái và URL HTTPS `/docs`. Dùng `start.bat --local-only` nếu chỉ muốn chạy riêng trên máy. Không chạy thêm `teacher-api.bat --tunnel` khi bảng đã báo Funnel hoạt động. Máy và các tiến trình phải tiếp tục chạy. Cần Tailscale đã đăng nhập và có quyền Funnel. Công cụ không ghi đè cấu hình Serve/Funnel đang có; Ctrl+C dừng cả hệ thống. Không ghi địa chỉ máy/tailnet hoặc credential vào Git. Endpoint riêng vẫn cần Bearer token, owner/role và MFA; proxy chặn demo-login. Xem [hướng dẫn Funnel](docs/09-teacher-tunnel.md).
+
+- [Backend ba lớp](docs/07-backend-three-layer.md) và [kết quả kiểm chứng](docs/10-teacher-backend-review-2026-12-01.md).
+- [Collection Postman](docs/api/teacher.postman_collection.json), [environment trống](docs/api/teacher.postman_environment.json), [OpenAPI snapshot](docs/api/openapi.json).
+- [Checklist theo vai trò](docs/08-teacher-api-checklist.md) và [ma trận CRUD](docs/api/crud-requirements.md).
+- Kiểm tra SQL/transaction độc lập: `backend/.venv/Scripts/python.exe backend/scripts/test_local_postgres.py` (cần Docker).
+
+Không có hard-delete tự do cho audit/chứng nhận/lịch sử và chưa có API đóng tài khoản. Logout kết thúc phiên, không được mô tả thành xóa tài khoản. Dùng phạm vi nghiệp vụ và ma trận rõ ràng khi trình bày với thầy.

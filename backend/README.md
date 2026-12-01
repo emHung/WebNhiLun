@@ -4,6 +4,8 @@
 
 FastAPI là lớp API nghiệp vụ của ứng dụng. Dịch vụ xác thực Supabase access token, tải role hiện tại từ `public.profiles`, thực thi truy vấn PostgreSQL và chỉ dùng khóa bí mật cho thao tác Storage phía máy chủ.
 
+Backend hiện chia ba tầng: `routers/` nhận HTTP, `services/` xử lý nghiệp vụ và transaction, `repositories/` truy vấn SQL. `api.py` chỉ ghép router. Xem [kiến trúc ba tầng](../docs/07-backend-three-layer.md), [bộ API cho giảng viên](../docs/08-teacher-api-checklist.md) và [kết quả kiểm tra 01/12](../docs/10-teacher-backend-review-2026-12-01.md). Auth có thêm `POST /api/v1/auth/logout` thu hồi phiên hiện tại.
+
 ## Chạy ở máy phát triển
 
 1. Dùng Python 3.11 trở lên.

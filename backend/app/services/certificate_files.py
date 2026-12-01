@@ -1,14 +1,13 @@
-"""Private, versioned certificate artifacts; serialize generation across API workers."""
+from app.repositories import certificate_files_data_repository as repository
 
+"Private, versioned certificate artifacts; serialize generation across API workers."
 import asyncio
 import hashlib
 import json
 import urllib.error
 import urllib.request
 from urllib.parse import quote
-
 from fastapi import HTTPException
-
 from app.services.supabase_transport import open_supabase
 from app.core.config import get_settings
 from app.services.certificates import certificate_pdf
@@ -47,9 +46,6 @@ def _object(settings, path, content=None):
         raise HTTPException(502, "Không kết nối được Storage chứng nhận.") from exc
 
 
-AUTHORIZED_CERTIFICATE = "select * from public.certificates where certificate_code=$1 and (user_id=$2 or $3='admin')"
-
-
 def artifact(row, settings):
     verify_url = (
         settings.allowed_origins[0]
@@ -72,35 +68,34 @@ def artifact(row, settings):
             {**fields, "url": verify_url, "template": 1}, sort_keys=True, default=str
         ).encode()
     ).hexdigest()[:24]
-    return f"{row['user_id']}/{row['certificate_code']}/{fingerprint}.pdf", verify_url
+    return (f"{row['user_id']}/{row['certificate_code']}/{fingerprint}.pdf", verify_url)
 
 
 async def certificate_file(code, user, db):
     settings = get_settings()
-    row = await db.fetchrow(AUTHORIZED_CERTIFICATE, code, user.id, user.role)
+    row = await repository.certificate_file_select_certificates(
+        db, code, user.id, user.role
+    )
     if not row:
         raise HTTPException(404, "Không tìm thấy chứng nhận của bạn.")
     path, _ = artifact(row, settings)
     if settings.supabase_secret_key and row["pdf_url"] == path:
         cached = await asyncio.to_thread(_object, settings, path)
-
-        latest = await db.fetchrow(AUTHORIZED_CERTIFICATE, code, user.id, user.role)
+        latest = await repository.certificate_file_select_certificates_2(
+            db, code, user.id, user.role
+        )
         if not latest:
             raise HTTPException(404, "Không tìm thấy chứng nhận của bạn.")
         if (
             cached is not None
             and latest["pdf_url"] == path
-            and artifact(latest, settings)[0] == path
+            and (artifact(latest, settings)[0] == path)
         ):
-            return cached, True
-
+            return (cached, True)
     async with db.acquire() as conn, conn.transaction():
-        await conn.execute(
-            "select pg_advisory_xact_lock(hashtextextended($1,0))",
-            "certificate-pdf:" + code,
-        )
-        row = await conn.fetchrow(
-            AUTHORIZED_CERTIFICATE + " for update", code, user.id, user.role
+        await repository.certificate_file_select_record(conn, "certificate-pdf:" + code)
+        row = await repository.certificate_file_select_certificates_3(
+            conn, code, user.id, user.role
         )
         if not row:
             raise HTTPException(404, "Không tìm thấy chứng nhận của bạn.")
@@ -108,13 +103,9 @@ async def certificate_file(code, user, db):
         if settings.supabase_secret_key and row["pdf_url"] == path:
             cached = await asyncio.to_thread(_object, settings, path)
             if cached is not None:
-                return cached, True
+                return (cached, True)
         content = await asyncio.to_thread(certificate_pdf, dict(row), verify_url)
         if settings.supabase_secret_key:
             await asyncio.to_thread(_object, settings, path, content)
-            await conn.execute(
-                "update public.certificates set pdf_url=$2 where id=$1 and pdf_url is distinct from $2",
-                row["id"],
-                path,
-            )
-        return content, False
+            await repository.certificate_file_update_certificates(conn, row["id"], path)
+        return (content, False)

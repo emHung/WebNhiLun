@@ -1,15 +1,14 @@
+from app.repositories import security_data_repository as repository
 import asyncio
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated
 from uuid import UUID
-
 import jwt
 from asyncpg import Pool
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWKClient
-
 from app.core.config import get_settings
 from app.core.database import get_db
 
@@ -87,31 +86,56 @@ async def get_current_user(
     user_id = UUID(claims["sub"])
     session_id = UUID(claims["session_id"])
     settings = get_settings()
-    active = await db.fetchval(
-        "select private.check_api_session($1,$2,$3,$4,false)",
-        user_id, session_id, settings.session_max_age_seconds, settings.session_idle_seconds,
+    active = await repository.get_current_user_select_record(
+        db,
+        user_id,
+        session_id,
+        settings.session_max_age_seconds,
+        settings.session_idle_seconds,
     )
     if not active:
         raise HTTPException(401, "Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.")
-
-    row = await db.fetchrow(
-        "select id, role, name, email, avatar_url from public.profiles where id=$1", user_id
-    )
+    row = await repository.get_current_user_select_profiles(db, user_id)
     if row is None:
         raise HTTPException(status_code=403, detail="Tài khoản chưa có hồ sơ hợp lệ.")
-    if row["role"] == "admin" and settings.admin_mfa_required and claims.get("aal") != "aal2" and request.url.path not in {"/api/v1/auth/me", "/api/v1/auth/activity"}:
-        raise HTTPException(403, "Vui lòng xác thực hai lớp trước khi sử dụng chức năng quản trị.", headers={"X-Auth-Action": "mfa"})
-    return CurrentUser(**dict(row), session_id=session_id, aal=claims.get("aal", "aal1"))
+    if (
+        row["role"] == "admin"
+        and settings.admin_mfa_required
+        and (claims.get("aal") != "aal2")
+        and (
+            request.url.path
+            not in {"/api/v1/auth/me", "/api/v1/auth/activity", "/api/v1/auth/logout"}
+        )
+    ):
+        raise HTTPException(
+            403,
+            "Vui lòng xác thực hai lớp trước khi sử dụng chức năng quản trị.",
+            headers={"X-Auth-Action": "mfa"},
+        )
+    return CurrentUser(
+        **dict(row), session_id=session_id, aal=claims.get("aal", "aal1")
+    )
 
 
 def require_roles(*roles: str):
-    async def dependency(user: Annotated[CurrentUser, Depends(get_current_user)]) -> CurrentUser:
+
+    async def dependency(
+        user: Annotated[CurrentUser, Depends(get_current_user)],
+    ) -> CurrentUser:
         if user.role not in roles:
             raise HTTPException(
                 status_code=403, detail="Bạn không có quyền thực hiện thao tác này."
             )
-        if user.role == "admin" and get_settings().admin_mfa_required and user.aal != "aal2":
-            raise HTTPException(403, "Vui lòng xác thực hai lớp trước khi sử dụng chức năng quản trị.", headers={"X-Auth-Action": "mfa"})
+        if (
+            user.role == "admin"
+            and get_settings().admin_mfa_required
+            and (user.aal != "aal2")
+        ):
+            raise HTTPException(
+                403,
+                "Vui lòng xác thực hai lớp trước khi sử dụng chức năng quản trị.",
+                headers={"X-Auth-Action": "mfa"},
+            )
         return user
 
     return dependency

@@ -73,6 +73,41 @@ class OrganizationCreate(InputModel):
     description: str | None = Field(default=None, max_length=5000)
 
 
+class OrganizationUpdate(InputModel):
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    representative: str | None = Field(default=None, min_length=2, max_length=150)
+    category: str | None = Field(default=None, min_length=2, max_length=120)
+    description: str | None = Field(default=None, max_length=5000)
+
+    @model_validator(mode="after")
+    def editable_values(self):
+        if not self.model_fields_set:
+            raise ValueError("Cần ít nhất một thông tin cần sửa.")
+        for field in ("name", "representative", "category"):
+            if field in self.model_fields_set:
+                value = getattr(self, field)
+                if value is None or len(value.strip()) < 2:
+                    raise ValueError("Thông tin tổ chức không được trống.")
+                setattr(self, field, value.strip())
+        return self
+
+
+class ApplicationUpdate(InputModel):
+    shift: str | None = Field(default=None, min_length=1, max_length=255)
+    experience: str | None = Field(default=None, max_length=5000)
+    skills: str | None = Field(default=None, max_length=5000)
+
+    @model_validator(mode="after")
+    def editable_values(self):
+        if not self.model_fields_set:
+            raise ValueError("Cần ít nhất một thông tin cần sửa.")
+        if "shift" in self.model_fields_set:
+            if self.shift is None or not self.shift.strip():
+                raise ValueError("Ca tham gia không được trống.")
+            self.shift = self.shift.strip()
+        return self
+
+
 class ActivityScheduleInput(InputModel):
     time_frame: str = Field(min_length=1, max_length=100)
     content: str = Field(min_length=1, max_length=1000)

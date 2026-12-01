@@ -1,6 +1,6 @@
 # Kiến trúc hệ thống
 
-Ngày đối chiếu: 30/11/2026.
+Ngày đối chiếu: 01/12/2026.
 
 Ứng dụng là monorepo gồm Next.js và một backend FastAPI. Supabase cung cấp Auth, PostgreSQL và Storage. Không chia microservice, không có hàng đợi hoặc Redis được yêu cầu cho luồng lõi.
 
@@ -23,6 +23,10 @@ flowchart LR
 | PostgreSQL | Quan hệ, unique/FK, khóa dòng, transaction, giờ/chứng nhận | `supabase/migrations` |
 | Supabase Auth | Tài khoản, mật khẩu, phiên, MFA | SDK phía frontend và `auth_routes.py` |
 | Storage | Banner, avatar, giấy tờ tổ chức, PDF chứng nhận | `backend/app/services/storage.py` |
+
+Backend đã tách thành ba lớp: `routers` nhận HTTP/giữ contract và dependency; `services/*_service.py` xử lý nghiệp vụ và transaction; `repositories` chạy SQL với cùng connection. `api.py` chỉ ghép router. Schema Auth ở `schemas_auth.py`, `auth_routes.py` giữ đường import tương thích và endpoint mỏng. Dữ liệu phục vụ JWT, rate limit và artifact PDF cũng có repository riêng.
+
+Swagger gom endpoint theo nhóm. Có 74 thao tác OpenAPI sau bổ sung CRUD và logout; 68 thao tác cũ được kiểm tra bằng snapshot contract. [Chi tiết ba lớp](07-backend-three-layer.md).
 
 Frontend chỉ sử dụng URL và Publishable Key công khai. Secret Key và URI DB thuộc backend. API xác định quyền bằng hồ sơ thực tế trên server; menu chỉ giúp điều hướng, không phải hàng rào bảo mật.
 

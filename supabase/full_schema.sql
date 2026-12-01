@@ -1126,3 +1126,10 @@ create index if not exists stories_category_created_id_idx on public.stories(cat
 create index if not exists activities_organization_idx on public.activities(organization_id,id);
 
 
+
+
+-- >>> MIGRATION: 20261201093003_story_author_fields.sql <<< --
+-- Preserve author/image snapshots when a profile changes or is removed.
+alter table public.stories add column if not exists author_name text;
+alter table public.stories add column if not exists author_avatar text;
+alter table public.stories add column if not exists thumbnail_url text;

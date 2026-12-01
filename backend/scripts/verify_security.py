@@ -100,7 +100,7 @@ async def run(user_id, token):
             email = "qa-rate-" + uuid.uuid4().hex + "@example.com"
             limiter_settings = settings.model_copy(update={"auth_login_limit": 2})
             provider = AsyncMock(return_value={"access_token": "isolated mocked response"})
-            with patch("app.auth_routes.get_settings", return_value=limiter_settings), patch("app.auth_routes.upstream", new=provider):
+            with patch("app.services.authentication_service.get_settings", return_value=limiter_settings), patch("app.services.authentication_service.upstream", new=provider):
                 codes = [(await client.post("/api/v1/auth/login", json={"email": email, "password": "not-a-real-password"})).status_code for _ in range(3)]
             check(codes == [200, 200, 429] and provider.await_count == 2, "login rate limit rejects before contacting Auth provider")
             await admin.execute("delete from private.security_limits where key_hash=$1", private_key("auth:login:account:" + email))

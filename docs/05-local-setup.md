@@ -16,12 +16,19 @@ npm --prefix frontend ci
 
 | Lệnh | Hành vi |
 |---|---|
-| `start.bat` | Thiếu trường Supabase thì mở setup; đủ thì mở hai dịch vụ |
+| `start.bat` | Thiếu trường Supabase thì mở setup; chạy FastAPI, chờ DB sẵn sàng, mở Next.js và Tailscale Funnel công khai API/docs |
+| `start.bat --local-only` | Chạy web/API riêng trên máy, không mở Funnel |
 | `start.bat --check` | Kiểm tra trường/cấu hình và dependency, không đăng nhập hay ghi env |
 | `start.bat --setup-only` | Thiết lập, kiểm tra kết nối và lưu env; chưa chạy web |
-| `start.bat --setup` | Thiết lập rồi chạy hai dịch vụ |
+| `start.bat --setup` | Thiết lập rồi chạy web/API và Funnel |
 
-Không kết hợp `--check` với tùy chọn setup. Cổng web lấy từ mục đầu của `FRONTEND_ORIGINS`, cổng API từ URL API phía frontend. Cổng đã bận sẽ dừng, không tự kill chương trình khác. Nhấn Ctrl+C tại từng cửa sổ để dừng dịch vụ.
+Không kết hợp `--check` với tùy chọn setup. Cổng web lấy từ mục đầu của `FRONTEND_ORIGINS`, cổng API từ URL API phía frontend. Cổng đã bận sẽ dừng, không tự kill chương trình khác. Nhấn Ctrl+C tại CMD điều khiển để dừng các dịch vụ do launcher tạo.
+
+Tất cả chạy trong **một cửa sổ CMD**, có bảng trạng thái FastAPI, Supabase DB, Next.js và Tailscale Funnel. URL HTTPS `/docs` gửi cho giảng viên hiển thị dưới bảng. Ctrl+C dừng toàn bộ tiến trình do launcher tạo. Không mở ba cửa sổ dịch vụ riêng. Log thô không phát lại để tránh lộ token/dữ liệu người dùng; lỗi tiến trình hiện mã thoát, lỗi phổ biến được tóm tắt bằng nhãn cố định. Muốn điều tra sâu, dừng launcher rồi chạy riêng dịch vụ tương ứng theo hướng dẫn backend/frontend.
+
+Cần Tailscale đã đăng nhập/có quyền Funnel và không có Serve/Funnel khác đang chạy. Proxy mặc định `127.0.0.1:8765`; `--tunnel-port` đổi cổng proxy, `--https-port` chọn 443/8443/10000. `--ready-timeout` đổi thời gian chờ API/DB, web và URL Funnel ở từng bước (mặc định 30 giây). DB chưa sẵn sàng thì không mở đường công khai. Nếu khởi động lỗi hoặc một tiến trình dừng ngoài ý muốn, chỉ dọn các tiến trình vừa tạo, không dừng dịch vụ cũ. `--check` không mở mạng công khai và không kiểm tra trạng thái Tailscale. Bảng cập nhật khi trạng thái đổi; kiểm tra DB định kỳ mỗi 5 giây qua readiness, không đọc/ghi bảng nghiệp vụ.
+
+Nếu chưa đăng nhập Tailscale, launcher mở trình duyệt theo URL chính thức từ CLI và chờ bạn đăng nhập. Funnel chưa được bật thì mở trang cấp quyền, bạn tự xác nhận. Máy đã đăng nhập sẽ giữ nguyên phiên. `--tailscale-timeout 180` đổi thời gian chờ thao tác trình duyệt (10–900 giây); quá hạn hoặc hủy thì dừng gọn. `teacher-api.bat --tunnel` cũng hỗ trợ đăng nhập theo luồng này; `--check` tuyệt đối không mở trình duyệt. Xem [chi tiết và giới hạn](09-teacher-tunnel.md).
 
 ## Luồng Supabase
 
@@ -53,6 +60,6 @@ Demo mặc định tắt. Nếu cần demo local, chủ dự án cấu hình m�
 - API trả 503: kiểm tra project, mạng/DNS, CA, mật khẩu runtime và schema. Không tắt xác minh TLS để vượt lỗi.
 - API phụ trả 404 trong simple là chủ ý. Lịch riêng chuyển về dashboard.
 - Phiên admin cần MFA: hoàn tất luồng `/auth/mfa`, không tắt bảo vệ để thử nhanh.
-- Cloudflare, HTTPS/domain, backup ngoài Supabase và cảnh báo lỗi cần cấu hình riêng trước khi public.
+- Funnel phục vụ demo/kiểm thử; hosting/domain production, backup ngoài Supabase và cảnh báo lỗi vẫn cần cấu hình riêng trước khi vận hành công khai lâu dài.
 
 Chi tiết vận hành: [ops](../ops/README.md). Các script migration/seed/verify có thể ghi dữ liệu; xem dry-run và chọn đúng môi trường trước khi chạy.

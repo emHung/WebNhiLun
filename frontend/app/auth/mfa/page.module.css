@@ -1,0 +1,20 @@
+.page { min-height: 100vh; display: grid; place-items: start center; padding: 64px 20px; background: var(--bg, #f4f7f9); }
+.card { width: 100%; max-width: 520px; padding: 32px; border: 1px solid var(--border, #dce6ed); border-radius: 24px; background: var(--surface, #fff); box-shadow: 0 12px 40px #15394a0a; }
+.icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 20px; border-radius: 18px; background: #e6f8ef; color: var(--brand-cta, #00b887); font-size: 28px; }
+.eyebrow { color: var(--brand-cta, #008d69); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.card h1 { margin: 8px 0 12px; font-size: 28px; line-height: 1.25; }
+.intro, .help, .form p { color: var(--text-muted, #64748b); line-height: 1.7; }
+.steps { display: grid; gap: 12px; margin: 24px 0; padding-left: 22px; line-height: 1.65; }
+.primary { display: flex; justify-content: center; align-items: center; width: 100%; min-height: 46px; padding: 12px 16px; border: 0; border-radius: 12px; background: var(--brand-cta, #00b887); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.primary:disabled { opacity: .55; cursor: not-allowed; }
+.primary:focus-visible, .back:focus-visible, .form input:focus-visible { outline: 3px solid var(--brand-cta, #00b887); outline-offset: 3px; }
+.alert { padding: 14px; margin: 20px 0; border-radius: 12px; color: #9f2e22; background: #fff2ee; line-height: 1.6; }
+.qr { text-align: center; margin: 24px 0; }
+.qr img { display: block; max-width: 100%; height: auto; margin: 12px auto; border-radius: 12px; }
+.qr small, .form small { display: block; color: var(--text-muted, #64748b); line-height: 1.6; }
+.form { display: grid; gap: 12px; margin-top: 24px; }
+.form label { font-weight: 600; }
+.form input { width: 100%; min-height: 52px; border: 1px solid var(--border, #dce6ed); border-radius: 12px; padding: 12px; font: inherit; font-size: 24px; letter-spacing: .35em; text-align: center; }
+.help { padding-top: 20px; margin: 20px 0 12px; border-top: 1px solid var(--border, #dce6ed); font-size: 12px; }
+.back { color: var(--brand-cta, #008d69); font-weight: 600; text-decoration: none; }
+@media (max-width: 560px) { .page { padding: 24px 12px; } .card { padding: 24px 20px; border-radius: 18px; } .card h1 { font-size: 24px; } }

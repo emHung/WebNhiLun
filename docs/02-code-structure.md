@@ -11,11 +11,14 @@ frontend/
   middleware.ts             Chặn route, phiên, vai trò và security headers
 backend/
   app/main.py               FastAPI, lifecycle, middleware và lỗi chuẩn hóa
-  app/api.py                Endpoint nghiệp vụ chính
-  app/auth_routes.py        Đăng nhập/đăng ký/khôi phục/hoạt động phiên
+  app/api.py                Ghép router nghiệp vụ
+  app/routers/              HTTP adapters theo phân hệ
+  app/auth_routes.py        HTTP adapter Auth và model imports tương thích
+  app/schemas_auth.py       Schema đăng nhập/đăng ký/khôi phục
   app/schemas.py            Pydantic input contracts
   app/core/                 Cấu hình, DB, JWT, phiên, rate limit, product scope
-  app/services/             Storage, upload, PDF, pagination, certificate cache
+  app/services/             Service nghiệp vụ, transaction, Storage/PDF
+  app/repositories/         SQL nghiệp vụ, phiên/rate limit và artifact
   scripts/                  Seed, migration, kiểm tra, backup, monitoring
   tests/                    Bộ unittest offline
   data/                     Nguồn nhập/seed, không phải DB thay thế khi chạy web
@@ -59,8 +62,8 @@ start.bat                   Điểm vào Windows
 
 1. Bắt đầu từ route trong `frontend/app`, lần đến component simple/portal.
 2. Đọc model trong `frontend/lib/models.ts`, payload trong `backend/app/schemas.py`.
-3. Tìm endpoint trong `api.py`/`auth_routes.py`, kiểm tra dependency quyền trước SQL.
+3. Tìm endpoint trong `routers/` hoặc `auth_routes.py`, rồi lần đến `services/*_service.py` và repository tương ứng.
 4. Nếu đổi dữ liệu, đọc migration và transaction liên quan trước khi sửa.
 5. Chạy kiểm tra tương ứng; khi đổi UI kiểm tra thêm trình duyệt và kích thước nhỏ.
 
-`api.py` vẫn là module lớn. Có thể tách dần thành router theo nghiệp vụ và service theo transaction khi tiếp tục phát triển; chưa thực hiện refactor toàn bộ để tránh thay đổi hành vi ngoài phạm vi. Giảm menu không đồng nghĩa giảm toàn bộ số file hoặc bundle JavaScript.
+`api.py` đã chuyển thành module ghép router. Các truy vấn cũ được chuyển vào repository và giữ tham số bind; service giữ connection/transaction xuyên suốt thao tác. Tên hàm repository có tiền tố nghiệp vụ để lần theo dễ hơn. Giảm menu không đồng nghĩa giảm toàn bộ số file hoặc bundle JavaScript. Xem [backend ba lớp](07-backend-three-layer.md) và [kết quả kiểm chứng](10-teacher-backend-review-2026-12-01.md).

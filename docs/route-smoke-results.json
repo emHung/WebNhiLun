@@ -1,0 +1,144 @@
+{
+  "date": "2026-12-01",
+  "scope": "Anonymous HTTP; redirects do not prove role workflows or visual parity",
+  "results": [
+    {
+      "path": "/",
+      "status": 200,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/about",
+      "status": 200,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/activities",
+      "status": 200,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/admin/moderation",
+      "status": 307,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/admin/stories",
+      "status": 404,
+      "passed": true,
+      "expected_disabled": true
+    },
+    {
+      "path": "/admin/theme-settings",
+      "status": 404,
+      "passed": true,
+      "expected_disabled": true
+    },
+    {
+      "path": "/auth",
+      "status": 200,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/auth/mfa",
+      "status": 200,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/auth/reset",
+      "status": 200,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/certificates",
+      "status": 307,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/certificates/verify",
+      "status": 200,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/dashboard",
+      "status": 307,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/favorites",
+      "status": 404,
+      "passed": true,
+      "expected_disabled": true
+    },
+    {
+      "path": "/forbidden",
+      "status": 200,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/notifications",
+      "status": 307,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/organizer/create-event",
+      "status": 307,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/organizer/manage",
+      "status": 307,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/privacy",
+      "status": 200,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/profile",
+      "status": 307,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/schedule",
+      "status": 307,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/stories",
+      "status": 404,
+      "passed": true,
+      "expected_disabled": true
+    },
+    {
+      "path": "/terms",
+      "status": 200,
+      "passed": true,
+      "expected_disabled": false
+    },
+    {
+      "path": "/volunteer/dashboard",
+      "status": 307,
+      "passed": true,
+      "expected_disabled": false
+    }
+  ]
+}

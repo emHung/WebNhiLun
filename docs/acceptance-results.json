@@ -1,0 +1,313 @@
+{
+  "tag": "accept-7dddd995d68b",
+  "date": "2026-12-01",
+  "transport": "FastAPI ASGI with real JWT/DB/Auth/Storage; no dependency overrides",
+  "results": [
+    {
+      "case": "DB readiness",
+      "method": "GET",
+      "path": "/health/ready",
+      "role": "anonymous",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Anonymous admin blocked",
+      "method": "GET",
+      "path": "/admin/metrics",
+      "role": "anonymous",
+      "expected": 401,
+      "actual": 401,
+      "passed": true
+    },
+    {
+      "case": "Volunteer admin blocked",
+      "method": "GET",
+      "path": "/admin/metrics",
+      "role": "volunteer",
+      "expected": 403,
+      "actual": 403,
+      "passed": true
+    },
+    {
+      "case": "Admin AAL1 blocked",
+      "method": "GET",
+      "path": "/admin/metrics",
+      "role": "admin",
+      "expected": 403,
+      "actual": 403,
+      "passed": true
+    },
+    {
+      "case": "Admin AAL2 accepted",
+      "method": "GET",
+      "path": "/admin/metrics",
+      "role": "admin",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Identity volunteer",
+      "method": "GET",
+      "path": "/auth/me",
+      "role": "volunteer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Identity organizer",
+      "method": "GET",
+      "path": "/auth/me",
+      "role": "organizer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Identity admin",
+      "method": "GET",
+      "path": "/auth/me",
+      "role": "admin",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Profile edit",
+      "method": "PATCH",
+      "path": "/me/profile",
+      "role": "volunteer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Profile read",
+      "method": "GET",
+      "path": "/me/profile",
+      "role": "volunteer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Organization create",
+      "method": "POST",
+      "path": "/organizer/organization",
+      "role": "organizer",
+      "expected": 201,
+      "actual": 201,
+      "passed": true
+    },
+    {
+      "case": "Organization edit",
+      "method": "PATCH",
+      "path": "/organizer/organization",
+      "role": "organizer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Organization approve",
+      "method": "POST",
+      "path": "/admin/organizations/ORG-B15A2B7A4F/review",
+      "role": "admin",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Activity create",
+      "method": "POST",
+      "path": "/organizer/activities",
+      "role": "organizer",
+      "expected": 201,
+      "actual": 201,
+      "passed": true
+    },
+    {
+      "case": "Activity edit submit",
+      "method": "PUT",
+      "path": "/organizer/activities/ACT-1973B29228",
+      "role": "organizer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Activity approve",
+      "method": "POST",
+      "path": "/admin/activities/ACT-1973B29228/review",
+      "role": "admin",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Activity public read",
+      "method": "GET",
+      "path": "/activities/ACT-1973B29228",
+      "role": "anonymous",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Apply",
+      "method": "POST",
+      "path": "/activities/ACT-1973B29228/apply",
+      "role": "volunteer",
+      "expected": 201,
+      "actual": 201,
+      "passed": true
+    },
+    {
+      "case": "Duplicate blocked",
+      "method": "POST",
+      "path": "/activities/ACT-1973B29228/apply",
+      "role": "volunteer",
+      "expected": 409,
+      "actual": 409,
+      "passed": true
+    },
+    {
+      "case": "Application edit",
+      "method": "PATCH",
+      "path": "/me/applications/APP-2026-004",
+      "role": "volunteer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Application approve",
+      "method": "POST",
+      "path": "/organizer/applications/APP-2026-004/review",
+      "role": "organizer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Checkin",
+      "method": "POST",
+      "path": "/organizer/applications/APP-2026-004/checkin",
+      "role": "organizer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Certificate verify",
+      "method": "GET",
+      "path": "/certificates/verify/CERT-2026-004",
+      "role": "anonymous",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Certificate PDF storage",
+      "method": "GET",
+      "path": "/certificates/CERT-2026-004/pdf",
+      "role": "volunteer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "PDF reused",
+      "method": "GET",
+      "path": "/certificates/CERT-2026-004/pdf",
+      "role": "volunteer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Checkin revoke",
+      "method": "POST",
+      "path": "/organizer/applications/APP-2026-004/checkin?checked_in=false",
+      "role": "organizer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Application cancel",
+      "method": "DELETE",
+      "path": "/me/applications/APP-2026-004",
+      "role": "volunteer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Avatar Storage upload",
+      "method": "POST",
+      "path": "/me/avatar",
+      "role": "volunteer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Logout volunteer",
+      "method": "POST",
+      "path": "/auth/logout",
+      "role": "volunteer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Revoked session volunteer",
+      "method": "GET",
+      "path": "/auth/me",
+      "role": "volunteer",
+      "expected": 401,
+      "actual": 401,
+      "passed": true
+    },
+    {
+      "case": "Logout organizer",
+      "method": "POST",
+      "path": "/auth/logout",
+      "role": "organizer",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Revoked session organizer",
+      "method": "GET",
+      "path": "/auth/me",
+      "role": "organizer",
+      "expected": 401,
+      "actual": 401,
+      "passed": true
+    },
+    {
+      "case": "Logout admin",
+      "method": "POST",
+      "path": "/auth/logout",
+      "role": "admin",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "case": "Revoked session admin",
+      "method": "GET",
+      "path": "/auth/me",
+      "role": "admin",
+      "expected": 401,
+      "actual": 401,
+      "passed": true
+    }
+  ]
+}

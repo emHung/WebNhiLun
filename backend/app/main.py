@@ -58,6 +58,13 @@ async def request_context(request: Request, call_next):
     response.headers["X-Request-ID"] = request_id
     for key, value in SECURITY_HEADERS.items():
         response.headers[key] = value
+    if request.url.path in {"/docs", "/redoc", "/docs/oauth2-redirect"}:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "style-src 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+            "font-src https://fonts.gstatic.com; img-src data: https://fastapi.tiangolo.com; "
+            "connect-src 'self'; worker-src blob:; frame-ancestors 'none'; base-uri 'none'"
+        )
     if settings.app_env == "production":
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
     if response.status_code >= 500:
@@ -82,12 +89,12 @@ async def validation_error(request: Request, exc: RequestValidationError):
         content={"success": False, "detail": [{"loc":list(e["loc"]),"msg":e["msg"],"type":e["type"]} for e in exc.errors()], "error": {"code": "INPUT_VALIDATION_FAILED", "message": "Dữ liệu gửi lên không hợp lệ."}, "meta": {"requestId": getattr(request.state, "request_id", None)}},
     )
 
-@app.api_route("/mcp{rest:path}", methods=["GET", "POST", "HEAD", "OPTIONS"])
+@app.api_route("/mcp{rest:path}", methods=["GET", "POST", "HEAD", "OPTIONS"], include_in_schema=False)
 async def mcp_probe(rest: str = ""):
     return JSONResponse(status_code=404, content={"detail": "Not an MCP server"})
 
 
-@app.api_route("/.well-known/{rest:path}", methods=["GET", "POST", "HEAD", "OPTIONS"])
+@app.api_route("/.well-known/{rest:path}", methods=["GET", "POST", "HEAD", "OPTIONS"], include_in_schema=False)
 async def well_known_probe(rest: str = ""):
     return JSONResponse(status_code=404, content={"detail": "Not found"})
 
