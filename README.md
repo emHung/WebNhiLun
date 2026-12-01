@@ -171,7 +171,14 @@ Runtime yêu cầu tài khoản DB `volunteerhub_api`, không dùng `postgres` l
 
 Mẫu: [backend/.env.example](backend/.env.example) và [frontend/.env.example](frontend/.env.example). Không đưa secret, mật khẩu DB hoặc token CLI sang frontend/Git. Các giới hạn phiên, upload và rate limit cấu hình tại backend.
 
-Địa chỉ mặc định khi chạy: web `http://127.0.0.1:3000`, API `http://127.0.0.1:8000`. BAT đọc cổng từ cấu hình; cổng đang dùng sẽ khiến script dừng. Tất cả chạy trong một CMD có bảng trạng thái; nhấn Ctrl+C để dừng toàn bộ.
+Địa chỉ mặc định khi chạy: web `http://127.0.0.1:3000`, API `http://127.0.0.1:8000`. BAT tự cài dependency nếu thiếu, tự giải phóng port bận, mặc định mở `--public-web` (Tailscale Funnel trỏ thẳng vào Next.js `https://*.ts.net`). Tất cả chạy trong một CMD có bảng trạng thái; nhấn Ctrl+C để dừng toàn bộ.
+
+### Chạy thủ công không qua `start.bat`
+
+Mở 2–3 terminal riêng (khi đã có `backend/.env` và `frontend/.env.local`):
+- **Backend**: `cd backend && .venv\Scripts\uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload`
+- **Frontend**: `cd frontend && npm run dev -- --hostname 127.0.0.1 --port 3000`
+- **Public URL Tailscale (tùy chọn)**: `tailscale funnel 3000` (cả web + `/api/v1`) hoặc `tailscale funnel 8000` (chỉ API/docs).
 
 Hướng dẫn chạy thủ công, Session pooler, lỗi DNS/CA và phân biệt check với readiness: [docs/05-local-setup.md](docs/05-local-setup.md).
 

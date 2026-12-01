@@ -63,3 +63,28 @@ Demo mặc định tắt. Nếu cần demo local, chủ dự án cấu hình m�
 - Funnel phục vụ demo/kiểm thử; hosting/domain production, backup ngoài Supabase và cảnh báo lỗi vẫn cần cấu hình riêng trước khi vận hành công khai lâu dài.
 
 Chi tiết vận hành: [ops](../ops/README.md). Các script migration/seed/verify có thể ghi dữ liệu; xem dry-run và chọn đúng môi trường trước khi chạy.
+
+## Chạy thủ công không qua `start.bat`
+
+Khi đã có `backend/.env` và `frontend/.env.local`, có thể tự mở từng dịch vụ bằng 3 terminal riêng:
+
+1. **Backend (FastAPI)**:
+```powershell
+cd backend
+.venv\Scripts\uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+2. **Frontend (Next.js)**:
+```powershell
+cd frontend
+npm run dev -- --hostname 127.0.0.1 --port 3000
+```
+3. **Mở URL Tailscale công khai (tùy chọn)**:
+   - Public cả web Next.js + API (`https://<ten-may>.<tailnet>.ts.net`):
+     ```powershell
+     tailscale funnel 3000
+     ```
+   - Hoặc chỉ public API/Swagger (`/docs`):
+     ```powershell
+     tailscale funnel 8000
+     ```
+   - Nếu báo vướng cấu hình Funnel cũ, chạy `tailscale funnel reset` rồi bật lại. Khi dùng web qua domain `.ts.net`, thêm domain đó vào `FRONTEND_ORIGINS` trong `backend/.env`.
