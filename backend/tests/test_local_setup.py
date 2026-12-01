@@ -138,21 +138,26 @@ class LocalSetupTests(unittest.TestCase):
             self.assertNotIn('SUPABASE_ACCESS_TOKEN', child)
             self.assertNotIn('NEXT_PUBLIC_OLD', child)
 
-    def test_private_input_is_hidden(self):
-        with patch.object(setup.os, 'isatty', return_value=True), patch.object(setup.getpass, 'getpass', return_value='fixture-password') as hidden:
+    def test_private_input_reads_non_empty(self):
+        with patch.object(setup.os, 'isatty', return_value=True), patch('builtins.input', return_value='fixture-password') as prompt_input:
             self.assertEqual(setup.private_input('Password: '), 'fixture-password')
-            hidden.assert_called_once()
+            prompt_input.assert_called_once()
 
-    def test_project_creation_requires_dashboard(self):
-        with patch('webbrowser.open') as browser, patch.object(setup.subprocess, 'run') as run, contextlib.redirect_stdout(io.StringIO()):
-            with self.assertRaises(setup.SetupError):
-                setup.create_project(Path('.'), ['cli'])
-            browser.assert_called_once_with('https://supabase.com/dashboard/new')
-            run.assert_not_called()
-        with patch.object(setup, 'create_project') as create:
-            with self.assertRaises(setup.SetupError):
-                setup.select_or_create_project(Path('.'), ['cli'], [])
-            create.assert_not_called()
+    def test_project_creation_prompts_only_name_and_auto_configures(self):
+        with patch.object(setup, 'select_organization', return_value='org-123'), \
+             patch('builtins.input', return_value='test-proj'), \
+             patch.object(setup, 'cli_json_raw', return_value={'id': REF}) as cli, \
+             patch.object(setup, 'wait_for_project', return_value={'id': REF, 'region': 'ap-southeast-1'}) as wait, \
+             patch.object(setup, 'bootstrap_new_database', return_value=('runtime-dsn', 'admin-dsn')) as boot, \
+             contextlib.redirect_stdout(io.StringIO()):
+            project, runtime_dsn, admin_dsn = setup.create_project(Path('.'), ['cli'])
+        self.assertEqual(project['id'], REF)
+        self.assertEqual(runtime_dsn, 'runtime-dsn')
+        self.assertEqual(admin_dsn, 'admin-dsn')
+        self.assertIn('--yes', cli.call_args[0][1])
+        self.assertIn('ap-southeast-1', cli.call_args[0][1])
+        wait.assert_called_once()
+        boot.assert_called_once()
 
     def test_env_template_has_only_placeholders(self):
         template = Path(__file__).resolve().parents[1] / '.env.example'
