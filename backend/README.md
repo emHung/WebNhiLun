@@ -1,10 +1,14 @@
 # VolunteerHub FastAPI
 
-> Tài liệu hiện hành: [kiến trúc](../docs/01-system-architecture.md), [API/routes](../docs/04-api-and-routes.md), [chạy local](../docs/05-local-setup.md), [rà soát 30/11/2026](../docs/06-review-2026-11-30.md). Kết quả kiểm thử DB thật bên dưới là ghi nhận lịch sử, không phải kết quả chạy lại trong đợt này. Wizard hiện không tự tạo project, bootstrap DB hoặc seed.
+> Tài liệu hiện hành: [kiến trúc](../docs/01-system-architecture.md), [API/routes](../docs/04-api-and-routes.md), [chạy local](../docs/05-local-setup.md), [nghiệm thu Supabase thật](../docs/11-supabase-acceptance-2026-12-01.md), [rà soát hệ thống](../docs/12-system-review-and-tailscale-login.md) và [MFA Admin](../docs/13-admin-mfa-flow.md). Các mục kiểm thử/scripts cũ bên dưới là hướng dẫn bổ trợ có giới hạn, không thay thế biên bản mới. Wizard không tự tạo project, bootstrap DB hoặc seed.
 
 FastAPI là lớp API nghiệp vụ của ứng dụng. Dịch vụ xác thực Supabase access token, tải role hiện tại từ `public.profiles`, thực thi truy vấn PostgreSQL và chỉ dùng khóa bí mật cho thao tác Storage phía máy chủ.
 
 Backend hiện chia ba tầng: `routers/` nhận HTTP, `services/` xử lý nghiệp vụ và transaction, `repositories/` truy vấn SQL. `api.py` chỉ ghép router. Xem [kiến trúc ba tầng](../docs/07-backend-three-layer.md), [bộ API cho giảng viên](../docs/08-teacher-api-checklist.md) và [kết quả kiểm tra 01/12](../docs/10-teacher-backend-review-2026-12-01.md). Auth có thêm `POST /api/v1/auth/logout` thu hồi phiên hiện tại.
+
+Ghi nhận hiện tại: 110 kiểm thử backend đạt, 2 PostgreSQL Docker opt-in bỏ qua trong lần chạy thường; 4 kiểm thử logic MFA và build Next.js đạt. Đợt Supabase thật có 34 ca luồng lõi đạt, dùng tài khoản QA riêng và không dùng Docker. Fixtures/audit QA được giữ để đối soát; tài khoản Admin QA đã hạ quyền sau kiểm thử. Không suy ra mọi API/luồng trình duyệt đều đã được nghiệm thu.
+
+Chạy `start.bat` tại gốc để dùng một CMD có bảng web/API/DB/Funnel. Chưa đăng nhập Tailscale thì công cụ mở trình duyệt và chờ người dùng; quyền Funnel cần xác nhận trực tiếp trên trang chính thức. `start.bat --local-only` không công khai API, `--check` không mở trình duyệt, Ctrl+C dừng cả hệ thống.
 
 ## Chạy ở máy phát triển
 
@@ -16,7 +20,7 @@ Backend hiện chia ba tầng: `routers/` nhận HTTP, `services/` xử lý nghi
 
 ## API đã có
 
-- Auth (`auth_routes.py` & `api.py`): `POST /api/v1/auth/login`, `/register`, `/recover`, `/activity`, `/demo-login/{role}` và `GET /api/v1/auth/me` (có rate limit và kiểm tra phiên idle/max-age).
+- Auth (`auth_routes.py` và router demo riêng): `POST /api/v1/auth/login`, `/register`, `/recover`, `/activity`, `/logout`, `/demo-login/{role}` và `GET /api/v1/auth/me` (có rate limit và kiểm tra phiên idle/max-age). Proxy Funnel chặn `/demo-login/*`; giảng viên đăng nhập bằng email/mật khẩu demo, Admin vẫn cần MFA.
 - Hồ sơ, thông báo và đơn đăng ký cá nhân (`/me/profile`, `/me/avatar`, `/me/applications`, `/notifications`).
 - Danh sách/chi tiết hoạt động công khai, nộp đơn và hủy đơn.
 - Organizer: danh sách hoạt động/ứng viên, duyệt đơn, điểm danh, xuất CSV, tạo hoạt động và tải banner/tài liệu tổ chức lên Storage.
@@ -31,13 +35,14 @@ Các thay đổi nghiệp vụ quan trọng chạy trong transaction PostgreSQL.
 
 - Tài khoản demo được tạo idempotent trong Supabase Auth bởi seed khi chạy `--apply`; mật khẩu riêng của từng role phải được đặt trong backend `.env`. Không dùng mật khẩu cũ trong dữ liệu legacy.
 - Tài khoản đã xác thực có thể đăng ký hồ sơ tổ chức; quyền organizer được cấp sau khi gửi hồ sơ và tổ chức vẫn phải chờ admin duyệt.
-- API đã được kiểm tra với database thật bằng bộ kiểm thử có dữ liệu riêng và dọn sau chạy. Email khôi phục/xác nhận cần nghiệm thu bằng hộp thư thật; quét QR bằng camera cần trình duyệt hỗ trợ BarcodeDetector.
+- API đã kiểm tra luồng lõi trên Supabase thật bằng dữ liệu QA riêng, giữ fixtures/audit theo manifest riêng để đối soát. Các script cũ có thể có hành vi dọn khác; không đồng nhất chúng với run 34 ca. Email khôi phục/xác nhận và camera QR điểm danh vẫn cần nghiệm thu riêng. Thiết lập MFA bằng ứng dụng Authenticator là luồng khác với camera QR điểm danh.
 
 ## Migration và kiểm tra sau sửa
 
 - Xem trước: `python scripts/migrate_repair.py --file supabase/migrations/TEN_FILE.sql` (đường dẫn tính từ gốc dự án).
 - Áp dụng file đã xem: thêm `--apply`. Không sửa nội dung migration đã áp dụng; tạo file tiếp theo.
-- Kiểm thử API: từ backend chạy `python scripts/verify_system.py`. Script tạo tài khoản/hoạt động QA, kiểm tra 42 điều kiện rồi xóa đúng dữ liệu và PDF do lượt chạy tạo ra. Không chạy nhiều lượt đồng thời; giới hạn đăng nhập demo áp dụng bình thường.
+- Kiểm thử Supabase hiện hành: `python backend/scripts/acceptance_supabase.py` từ gốc chỉ in preview. `--apply --prepare` tạo tài khoản QA riêng; chỉ cấp Admin cho đúng tài khoản QA trên project đã xác nhận, rồi `--apply --resume` để kiểm thử. Xem [biên bản](../docs/11-supabase-acceptance-2026-12-01.md). Không tự chạy lại trên production hoặc cấp quyền tài khoản thật; không dùng kết nối quản trị cũ nếu chưa đối chiếu với project runtime.
+- Script API cũ `scripts/verify_system.py` tạo/xóa dữ liệu và dùng kết nối quản trị riêng; không coi đây là lệnh nghiệm thu mặc định. Phải rà soát project, quyền và phạm vi dọn dữ liệu trước khi sử dụng; không chạy nhiều lượt đồng thời.
 - Kiểm thử Stories/Storage riêng: từ backend chạy `python scripts/verify_content.py`; 12 điều kiện và dọn bản ghi/tệp riêng.
 - Realtime: từ frontend chạy `node scripts/verify-realtime.mjs`; cần backend ở cổng 8000. Chỉ tạo rồi xóa tín hiệu kiểm tra riêng, kiểm tra quyền của chủ tài khoản và khách.
 - PDF dùng reportlab và font Unicode. Trên máy Linux đặt `PDF_FONT_PATH` đến font TTF phù hợp; mặc định thử DejaVuSans. Trên Windows thử Arial.

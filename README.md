@@ -354,6 +354,7 @@ Hiện chưa chốt domain production hoặc dịch vụ backup/cảnh báo ngo�
 $env:PYTHONPATH='backend'
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -v
 npm --prefix frontend run build
+node frontend/scripts/test-mfa-setup.cjs
 backend/.venv/Scripts/python.exe -m bandit -r backend/app -ll -ii
 ```
 
@@ -361,13 +362,15 @@ Trong môi trường CI mới, dependency kiểm thử bổ sung nằm ở `back
 
 | Kiểm tra | Ghi nhận gần nhất |
 |---|---|
-| Offline backend | 101 bài đạt; hai integration test opt-in được chạy riêng và đạt, ngày 01/12/2026 |
-| Frontend build/TypeScript | Build local sau refactor đạt; CI của phiên bản đã publish trước đó xem workflow |
+| Offline backend | 112 bài được phát hiện: 110 đạt, 2 integration test Docker opt-in bỏ qua trong lần chạy thường, ngày 01/12/2026 |
+| PostgreSQL Docker (tùy chọn) | 2 integration test đã đạt trong đợt kiểm thử riêng trước đó; không dùng Docker trong đợt kiểm thử Supabase thật |
+| Frontend build/TypeScript và MFA | Build local sau sửa MFA đạt; 4 kiểm thử logic MFA đạt. Không đồng nghĩa đã nghiệm thu quét QR thật trên điện thoại |
 | Bandit | Đạt ngưỡng CI; vẫn có cảnh báo dưới ngưỡng, xem báo cáo |
 | SonarQube Cloud | Scan chưa chạy do thiếu cấu hình; không coi là Quality Gate đạt |
-| DB/Auth/Storage thật | Chưa nghiệm thu lại trọn luồng trong đợt rà soát |
+| DB/Auth/Storage thật | 34/34 ca luồng lõi đạt; dùng JWT, Auth, PostgreSQL và Storage thật qua FastAPI ASGI. Xem phạm vi và giới hạn tại biên bản 11 |
+| Route và Funnel | 23 route tĩnh phản hồi đúng theo simple mode; HTTPS Swagger/readiness 200, Admin anonymous 401, demo-login qua proxy 404 |
 
-[Workflow](.github/workflows/quality.yml) · [Lần chạy kiểm tra đã xác nhận](https://github.com/emHung/WebNhiLun/actions/runs/46297144915) · [Thiết lập SonarQube](ops/sonarqube.md).
+[Workflow](.github/workflows/quality.yml) · [Lần chạy CI lịch sử](https://github.com/emHung/WebNhiLun/actions/runs/46297144915) · [Lịch sử Actions](https://github.com/emHung/WebNhiLun/actions) · [Thiết lập SonarQube](ops/sonarqube.md). Số liệu trong bảng là kết quả local được ghi nhận; liên kết CI lịch sử không chứng minh commit mới nhất đã đạt CI.
 
 Các script verify ghi DB/Storage phải chạy ở môi trường thử nghiệm có phạm vi và dữ liệu dọn dẹp rõ ràng. Offline tests không thay thế kiểm thử email, camera QR, đồng thời nhiều người dùng hoặc khôi phục backup.
 
@@ -382,9 +385,12 @@ Các script verify ghi DB/Storage phải chạy ở môi trường thử nghiệ
 | [API/routes](docs/04-api-and-routes.md) | Endpoint, handler, route và bảng dữ liệu |
 | [Local setup](docs/05-local-setup.md) | Cài đặt, BAT, env và chẩn đoán |
 | [Báo cáo rà soát](docs/06-review-2026-11-30.md) | Phát hiện, kiểm tra đã chạy và giới hạn |
+| [Nghiệm thu Supabase thật](docs/11-supabase-acceptance-2026-12-01.md) | 34 ca kiểm thử, tài khoản demo và chênh lệch với PDF báo cáo |
+| [Rà soát và đăng nhập Tailscale](docs/12-system-review-and-tailscale-login.md) | Kết quả build/test/route và luồng đăng nhập trình duyệt |
+| [Luồng MFA Admin](docs/13-admin-mfa-flow.md) | Thiết lập QR, xác nhận mã và giới hạn kiểm thử |
 | [Backend](backend/README.md) | Hướng dẫn và ghi nhận kỹ thuật bổ trợ |
 
-Ưu tiên tiếp theo: xử lý credential từng lộ; nghiệm thu tài khoản Supabase thật trên project thử nghiệm; chốt hosting/domain và backup/alert; cân nhắc BFF nếu cần HttpOnly. Backend đã tách Router → Service → Repository. Chưa tuyên bố đã giảm bundle JavaScript chỉ vì đã rút gọn menu.
+Ưu tiên tiếp theo: xử lý credential từng lộ; hoàn thiện CN06 đóng/mở lại đăng ký và cập nhật PDF cho đúng công nghệ/schema; kiểm tra các nhánh chưa nghiệm thu trên Supabase; chốt hosting/domain và backup/alert; cân nhắc BFF nếu cần HttpOnly. Luồng lõi đã có 34 ca kiểm thử Supabase thật, nhưng chưa bao phủ mọi chức năng hoặc luồng trình duyệt. Backend đã tách Router → Service → Repository.
 
 Khi góp thay đổi, giữ đúng phạm vi module, không commit credential/dữ liệu riêng, kiểm tra happy path và quyền truy cập, cập nhật tài liệu nếu route/contract đổi. Repository hiện chưa có file LICENSE ở gốc; không mặc định suy ra giấy phép MIT hoặc quyền sử dụng tài sản bên thứ ba.
 
@@ -394,9 +400,9 @@ Khi góp thay đổi, giữ đúng phạm vi module, không commit credential/d�
 .\start.bat
 ```
 
-`start.bat` mở FastAPI, chờ DB sẵn sàng rồi mở Next.js và **Tailscale Funnel**, tất cả trong một CMD có bảng trạng thái và URL HTTPS `/docs`. Dùng `start.bat --local-only` nếu chỉ muốn chạy riêng trên máy. Không chạy thêm `teacher-api.bat --tunnel` khi bảng đã báo Funnel hoạt động. Máy và các tiến trình phải tiếp tục chạy. Cần Tailscale đã đăng nhập và có quyền Funnel. Công cụ không ghi đè cấu hình Serve/Funnel đang có; Ctrl+C dừng cả hệ thống. Không ghi địa chỉ máy/tailnet hoặc credential vào Git. Endpoint riêng vẫn cần Bearer token, owner/role và MFA; proxy chặn demo-login. Xem [hướng dẫn Funnel](docs/09-teacher-tunnel.md).
+`start.bat` mở FastAPI, chờ DB sẵn sàng rồi mở Next.js và **Tailscale Funnel**, tất cả trong một CMD có bảng trạng thái và URL HTTPS `/docs`. Tailscale chưa đăng nhập sẽ mở trình duyệt để bạn đăng nhập; Funnel cần cấp quyền sẽ mở trang xác nhận chính thức, bạn tự xác nhận. Máy đã đăng nhập giữ phiên hiện tại. Dùng `--tailscale-timeout 180` để đặt thời gian chờ hoặc `--local-only` để chạy riêng trên máy. `--check` không mở trình duyệt hoặc dịch vụ. Không chạy thêm `teacher-api.bat --tunnel` khi bảng đã báo Funnel hoạt động. Công cụ không ghi đè Serve/Funnel đang có; Ctrl+C dừng cả hệ thống. Máy phải tiếp tục chạy khi giảng viên kiểm thử. Không ghi địa chỉ máy/tailnet hoặc credential vào Git. Endpoint riêng vẫn cần Bearer token, owner/role và MFA; proxy chặn demo-login. Xem [hướng dẫn Funnel](docs/09-teacher-tunnel.md).
 
-- [Backend ba lớp](docs/07-backend-three-layer.md) và [kết quả kiểm chứng](docs/10-teacher-backend-review-2026-12-01.md).
+- [Backend ba lớp](docs/07-backend-three-layer.md), [nghiệm thu Supabase thật](docs/11-supabase-acceptance-2026-12-01.md) và [rà soát mới nhất](docs/12-system-review-and-tailscale-login.md). [Báo cáo 10](docs/10-teacher-backend-review-2026-12-01.md) giữ kết quả lịch sử của giai đoạn tách lớp.
 - [Collection Postman](docs/api/teacher.postman_collection.json), [environment trống](docs/api/teacher.postman_environment.json), [OpenAPI snapshot](docs/api/openapi.json).
 - [Checklist theo vai trò](docs/08-teacher-api-checklist.md) và [ma trận CRUD](docs/api/crud-requirements.md).
 - Kiểm tra SQL/transaction độc lập: `backend/.venv/Scripts/python.exe backend/scripts/test_local_postgres.py` (cần Docker).

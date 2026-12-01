@@ -27,7 +27,9 @@ Yêu cầu đối chiếu từ ảnh của giảng viên: backend nhận HTTP, t
 - Tạo collection Postman/OpenAPI không chứa token hoặc mật khẩu.
 - Tunnel chỉ được bật sau kiểm tra readiness, giữ auth và giới hạn dữ liệu; tách việc chuẩn bị công cụ khỏi việc xác nhận URL thật và DB thật hoạt động.
 
-101 kiểm thử offline đạt, hai integration test PostgreSQL opt-in được chạy riêng và đạt; build frontend và Bandit đạt ngưỡng hiện hành. Readiness Supabase và đọc danh sách công khai trả 200. Tunnel HTTPS đã được kiểm tra chỉ đọc và quyền anonymous. Chi tiết, phạm vi và phần chưa nghiệm thu tài khoản thật: [báo cáo 01/12](10-teacher-backend-review-2026-12-01.md).
+Ghi nhận mới nhất ngày 01/12/2026: 112 kiểm thử backend được phát hiện, 110 đạt và 2 integration test Docker opt-in bỏ qua trong lần chạy thường. Hai integration test PostgreSQL đã đạt trong đợt chạy riêng trước đó. Build frontend và Bandit đạt ngưỡng hiện hành; 4 kiểm thử logic MFA đạt. Không chạy lại Docker trong đợt kiểm thử Supabase thật.
+
+Đã chạy 34/34 ca luồng lõi với Auth/JWT/PostgreSQL/Storage Supabase thật qua FastAPI ASGI, không override dependency. Kiểm tra 23 route HTTP anonymous và HTTPS Funnel cũng đạt theo chế độ simple. Phạm vi và nhánh chưa nghiệm thu: [biên bản Supabase](11-supabase-acceptance-2026-12-01.md), [rà soát hệ thống](12-system-review-and-tailscale-login.md) và [MFA](13-admin-mfa-flow.md). [Báo cáo 10](10-teacher-backend-review-2026-12-01.md) là ghi nhận lịch sử của giai đoạn tách lớp.
 
 Các handler trả JSON theo contract cũ. Endpoint tải CSV/PDF cố ý trả tệp; login/register giữ JSON thô của provider để tương thích SDK. Logout mới trả envelope `success/data`, thu hồi phiên local qua Supabase; không được mô tả thành xóa tài khoản.
 

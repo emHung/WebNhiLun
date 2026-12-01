@@ -1,10 +1,10 @@
 # Checklist bàn giao kiểm thử API
 
-Chỉ chạy thủ công trên staging được cấp và dữ liệu thử riêng. Bộ bàn giao không có credential, không tự seed, không mở DB/network khi xuất schema. Chưa thực hiện kiểm thử staging trong lần tạo bộ này.
+Checklist dùng cho giảng viên kiểm thử lại trên môi trường được cấp và dữ liệu thử riêng. Bộ bàn giao công khai không có credential, không tự seed, không mở DB/network khi xuất schema. Đã có [34 ca luồng lõi trên Supabase thật](11-supabase-acceptance-2026-12-01.md); các ô dưới đây vẫn để trống vì chưa phải biên bản thao tác của giảng viên, và run 34 ca chưa bao phủ mọi bước trong checklist.
 
 ## Phần còn phải chốt trước khi nộp
 
-- [ ] Nghiệm thu trên project Supabase thử nghiệm thật, với ba vai trò: đăng nhập → tạo/duyệt tổ chức → tạo/duyệt hoạt động → nộp/sửa/hủy đơn → duyệt/điểm danh → giờ và chứng nhận → upload/PDF → logout. Ghi kết quả từng bước, không dùng kết quả mock/DB Docker cũ để thay cho Supabase Auth/Storage thật.
+- [ ] Kiểm tra lại và hoàn thiện các nhánh còn thiếu trên project Supabase thử nghiệm thật theo [phạm vi run 34 ca](11-supabase-acceptance-2026-12-01.md). Ghi kết quả từng bước, không dùng kết quả mock/DB Docker cũ để thay cho Supabase Auth/Storage thật hoặc luồng trình duyệt.
 - [ ] Báo cáo chỉ ghi đúng chức năng đang nộp ở simple/full. Đối chiếu [ma trận CRUD](api/crud-requirements.md): chưa có đóng/xóa tài khoản, sửa Stories và một số CRUD module full. Nếu những chức năng này có trong báo cáo nộp, cần hoàn thiện trước khi ghi đạt. Audit và chứng nhận dẫn xuất phải giải thích ràng buộc nghiệp vụ, không tự thêm sửa/xóa tùy ý.
 - [ ] Gửi kèm collection/environment trống, sơ đồ Router → Service → Repository → DB, bảng endpoint và biên bản request/response đã che dữ liệu nhạy cảm. CSV/PDF là endpoint tải tệp, không mô tả chúng là JSON.
 - [ ] Dùng `start.bat` mở bảng một CMD, thử URL Funnel từ một thiết bị ngoài tailnet và kiểm tra tài khoản của giảng viên. Giữ máy chạy đúng buổi thầy kiểm tra. Không cần Docker để thầy gọi API; bộ kiểm thử DB riêng bằng Docker là tùy chọn và chưa được chuyển sang chạy remote.
