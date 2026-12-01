@@ -248,6 +248,11 @@ def main():
         help="Start web/API without public Tailscale Funnel.",
     )
     parser.add_argument(
+        "--public-web",
+        action="store_true",
+        help="Expose Next.js web frontend over Tailscale Funnel instead of API/docs only.",
+    )
+    parser.add_argument(
         "--ready-timeout",
         type=float,
         default=30,
@@ -300,7 +305,7 @@ def main():
             )
         ports = (
             (api_port, web_port)
-            if args.local_only
+            if args.local_only or args.public_web
             else (api_port, web_port, args.tunnel_port)
         )
         for port in ports:
@@ -310,13 +315,15 @@ def main():
                 tailscale_binary(), tunnel_environment(), args.tailscale_timeout
             )
             if not tailscale_status(
-                tailscale_binary(), allow_setup=True, tunnel_port=args.tunnel_port
+                tailscale_binary(),
+                allow_setup=True,
+                tunnel_port=(args.tunnel_port, web_port),
             ):
                 raise ValueError(
                     "Tailscale unavailable; use --local-only for private development."
                 )
         runtime = LocalRuntime(
-            api_port, web_port, stop_started_process, args.local_only
+            api_port, web_port, stop_started_process, args.local_only, args.public_web
         )
         try:
             runtime.dashboard.render()
@@ -355,24 +362,38 @@ def main():
             )
             runtime.wait_for_web(args.ready_timeout)
             if not args.local_only:
-                tunnel_process = runtime.spawn(
-                    "tunnel",
-                    [
-                        sys.executable,
-                        str(ROOT / "scripts/teacher_tunnel.py"),
-                        "--tunnel",
-                        "--upstream",
-                        f"http://127.0.0.1:{api_port}",
-                        "--port",
-                        str(args.tunnel_port),
-                        "--https-port",
-                        str(args.https_port),
-                    ],
-                    cwd=ROOT,
-                    env=tunnel_environment(),
-                )
-                wait_for_api(args.tunnel_port, args.ready_timeout, tunnel_process)
-                runtime.wait_for_public(max(args.ready_timeout, args.tailscale_timeout))
+                if args.public_web:
+                    runtime.spawn(
+                        "tunnel",
+                        [
+                            tailscale_binary(),
+                            "funnel",
+                            f"--https={args.https_port}",
+                            str(web_port),
+                        ],
+                        cwd=ROOT,
+                        env=tunnel_environment(),
+                    )
+                    runtime.wait_for_public(max(args.ready_timeout, args.tailscale_timeout))
+                else:
+                    tunnel_process = runtime.spawn(
+                        "tunnel",
+                        [
+                            sys.executable,
+                            str(ROOT / "scripts/teacher_tunnel.py"),
+                            "--tunnel",
+                            "--upstream",
+                            f"http://127.0.0.1:{api_port}",
+                            "--port",
+                            str(args.tunnel_port),
+                            "--https-port",
+                            str(args.https_port),
+                        ],
+                        cwd=ROOT,
+                        env=tunnel_environment(),
+                    )
+                    wait_for_api(args.tunnel_port, args.ready_timeout, tunnel_process)
+                    runtime.wait_for_public(max(args.ready_timeout, args.tailscale_timeout))
             return runtime.monitor()
         finally:
             runtime.close()

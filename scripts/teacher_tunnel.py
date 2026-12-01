@@ -255,13 +255,17 @@ async def check_api(config, transport=None):
             print(f"OK {path}")
 
 
-def is_own_stale_funnel(funnel_data, tunnel_port=8765):
+def is_own_stale_funnel(funnel_data, tunnel_ports=(8765, 3000)):
     if not isinstance(funnel_data, dict) or set(funnel_data.keys()) != {"Foreground"}:
         return False
     foreground = funnel_data.get("Foreground")
     if not isinstance(foreground, dict) or not foreground:
         return False
-    target = f"http://127.0.0.1:{tunnel_port}"
+    if isinstance(tunnel_ports, int):
+        ports = (tunnel_ports,)
+    else:
+        ports = tuple(tunnel_ports)
+    targets = {f"http://127.0.0.1:{p}" for p in ports}
     found_handler = False
     for entry in foreground.values():
         if not isinstance(entry, dict):
@@ -274,7 +278,7 @@ def is_own_stale_funnel(funnel_data, tunnel_port=8765):
             if not isinstance(handlers, dict) or not handlers:
                 return False
             for handler in handlers.values():
-                if not isinstance(handler, dict) or handler.get("Proxy") != target:
+                if not isinstance(handler, dict) or handler.get("Proxy") not in targets:
                     return False
                 found_handler = True
     return found_handler
@@ -314,7 +318,7 @@ def tailscale_status(binary, allow_setup=False, tunnel_port=8765):
             if allow_setup and is_own_stale_funnel(funnel_data, tunnel_port):
                 subprocess.run(
                     [binary, "funnel", "reset"],
-                    env=env,
+                    env=tunnel_environment(),
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     timeout=15,

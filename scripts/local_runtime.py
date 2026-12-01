@@ -21,9 +21,10 @@ class Service:
 
 
 class ConsoleDashboard:
-    def __init__(self, services, stream=None):
+    def __init__(self, services, stream=None, public_web=False):
         self.services = services
         self.stream = stream or sys.stdout
+        self.public_web = public_web
         self.lock = threading.RLock()
         self.previous = None
         self.notice = ""
@@ -93,12 +94,16 @@ class ConsoleDashboard:
                     *[line(row) for row in rows],
                     border,
                     *(
-                        ["Swagger cong khai:", self.services["tunnel"].url]
+                        ["Web cong khai:" if self.public_web else "Swagger cong khai:", self.services["tunnel"].url]
                         if self.services["tunnel"].url.startswith("https://")
                         else []
                     ),
                     "Ctrl+C: dung toan bo. Giu cua so nay mo khi su dung.",
-                    "Funnel chi cong khai API/docs; web van chay rieng tren may.",
+                    (
+                        "Funnel dang cong khai web Next.js + /api/v1."
+                        if self.public_web
+                        else "Funnel chi cong khai API/docs; web van chay rieng tren may."
+                    ),
                     "Log tho duoc an de tranh lo token va du lieu ca nhan.",
                     self.notice,
                 ]
@@ -112,7 +117,7 @@ class ConsoleDashboard:
 
 
 class LocalRuntime:
-    def __init__(self, api_port, web_port, stop_process, local_only=False):
+    def __init__(self, api_port, web_port, stop_process, local_only=False, public_web=False):
         self.services = {
             "api": Service("FastAPI", f"http://127.0.0.1:{api_port}/docs"),
             "db": Service("Supabase DB", "Ket noi qua FastAPI"),
@@ -123,7 +128,8 @@ class LocalRuntime:
                 "Khong bat" if local_only else "Cho khoi dong",
             ),
         }
-        self.dashboard = ConsoleDashboard(self.services)
+        self.public_web = public_web
+        self.dashboard = ConsoleDashboard(self.services, public_web=public_web)
         self.stop_process = stop_process
         self.started = []
         self.readers = []
@@ -170,14 +176,19 @@ class LocalRuntime:
                         self.dashboard.notice = f"{self.services[name].name}: {marker}. Kiem tra cau hinh/dependency."
                         self.dashboard.render()
                 if name == "tunnel":
-                    match = re.fullmatch(
-                        r"Teacher API: (https://[a-z0-9-]+\.[a-z0-9-]+\.ts\.net(?::[0-9]+)?/docs)\s*",
-                        line,
+                    pattern = (
+                        r"\s*(https://[a-z0-9-]+\.[a-z0-9-]+\.ts\.net(?::[0-9]+)?)/?\s*"
+                        if self.public_web
+                        else r"Teacher API: (https://[a-z0-9-]+\.[a-z0-9-]+\.ts\.net(?::[0-9]+)?/docs)\s*"
                     )
+                    match = re.fullmatch(pattern, line)
                     if match:
+                        public_url = match.group(1)
                         self.dashboard.update(
-                            "tunnel", "Cong khai HTTPS", match.group(1)
+                            "tunnel", "Cong khai HTTPS", public_url
                         )
+                        if self.public_web:
+                            self.dashboard.update("web", url=public_url)
                         self.public_ready.set()
         finally:
             process.stdout.close()

@@ -50,7 +50,7 @@ if not exist "frontend\node_modules\next" (
   )
   popd
 )
-"backend\.venv\Scripts\python.exe" "scripts\start_local.py" %*
+"backend\.venv\Scripts\python.exe" "scripts\start_local.py" --public-web %*
 set "RESULT=%ERRORLEVEL%"
 if not "%RESULT%"=="0" pause
 exit /b %RESULT%
