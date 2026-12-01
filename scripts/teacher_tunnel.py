@@ -255,7 +255,32 @@ async def check_api(config, transport=None):
             print(f"OK {path}")
 
 
-def tailscale_status(binary, allow_setup=False):
+def is_own_stale_funnel(funnel_data, tunnel_port=8765):
+    if not isinstance(funnel_data, dict) or set(funnel_data.keys()) != {"Foreground"}:
+        return False
+    foreground = funnel_data.get("Foreground")
+    if not isinstance(foreground, dict) or not foreground:
+        return False
+    target = f"http://127.0.0.1:{tunnel_port}"
+    found_handler = False
+    for entry in foreground.values():
+        if not isinstance(entry, dict):
+            return False
+        web = entry.get("Web")
+        if not isinstance(web, dict) or not web:
+            return False
+        for site in web.values():
+            handlers = site.get("Handlers") if isinstance(site, dict) else None
+            if not isinstance(handlers, dict) or not handlers:
+                return False
+            for handler in handlers.values():
+                if not isinstance(handler, dict) or handler.get("Proxy") != target:
+                    return False
+                found_handler = True
+    return found_handler
+
+
+def tailscale_status(binary, allow_setup=False, tunnel_port=8765):
     if not binary:
         print("Tailscale not installed; see docs/09-teacher-tunnel.md")
         return False
@@ -284,10 +309,22 @@ def tailscale_status(binary, allow_setup=False):
         )
         if "funnel" not in caps and not allow_setup:
             raise RuntimeError("Enable Funnel for this device in Tailscale first")
-        if json.loads(inspect("funnel", "status", "--json")):
-            raise RuntimeError(
-                "Existing Serve/Funnel configuration found; refusing to replace it"
-            )
+        funnel_data = json.loads(inspect("funnel", "status", "--json"))
+        if funnel_data:
+            if allow_setup and is_own_stale_funnel(funnel_data, tunnel_port):
+                subprocess.run(
+                    [binary, "funnel", "reset"],
+                    env=env,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=15,
+                    check=True,
+                )
+                print("Cleared stale local Tailscale Funnel configuration.")
+            else:
+                raise RuntimeError(
+                    "Existing Serve/Funnel configuration found; refusing to replace it"
+                )
         print("Tailscale connected; no existing Serve/Funnel configuration")
         if "funnel" not in caps:
             print(

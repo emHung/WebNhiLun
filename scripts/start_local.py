@@ -164,6 +164,53 @@ def wait_for_api(port, timeout, process):
     raise ValueError("API/DB readiness timed out; no public tunnel started.")
 
 
+def port_is_free(port):
+    with socket.socket() as probe:
+        try:
+            probe.bind(("127.0.0.1", port))
+            return True
+        except OSError:
+            return False
+
+
+def free_port(port):
+    if port_is_free(port):
+        return
+    if os.name == "nt":
+        result = subprocess.run(
+            ["netstat", "-ano", "-p", "tcp"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+        )
+        pids = set()
+        suffix = f":{port}"
+        own_pid = str(os.getpid())
+        for line in result.stdout.splitlines():
+            parts = line.split()
+            if len(parts) >= 5 and parts[3].upper() == "LISTENING" and parts[1].endswith(suffix):
+                pid = parts[-1]
+                if pid.isdigit() and pid not in ("0", own_pid):
+                    pids.add(pid)
+        for pid in sorted(pids):
+            subprocess.run(
+                ["taskkill", "/PID", pid, "/T", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+            )
+            print(f"Da tat tien trinh cu tren port {port} (PID {pid}).")
+        for _ in range(10):
+            if port_is_free(port):
+                return
+            time.sleep(0.2)
+    raise ValueError(
+        f"Port {port} is already in use. Stop the existing local service first."
+    )
+
+
 def stop_started_process(process):
     if process.poll() is not None:
         return
@@ -257,18 +304,14 @@ def main():
             else (api_port, web_port, args.tunnel_port)
         )
         for port in ports:
-            with socket.socket() as probe:
-                try:
-                    probe.bind(("127.0.0.1", port))
-                except OSError:
-                    raise ValueError(
-                        f"Port {port} is already in use. Stop the existing local service first."
-                    ) from None
+            free_port(port)
         if not args.local_only:
             ensure_connected(
                 tailscale_binary(), tunnel_environment(), args.tailscale_timeout
             )
-            if not tailscale_status(tailscale_binary(), allow_setup=True):
+            if not tailscale_status(
+                tailscale_binary(), allow_setup=True, tunnel_port=args.tunnel_port
+            ):
                 raise ValueError(
                     "Tailscale unavailable; use --local-only for private development."
                 )
