@@ -100,7 +100,7 @@ class ConsoleDashboard:
                     ),
                     "Ctrl+C: dung toan bo. Giu cua so nay mo khi su dung.",
                     (
-                        "Funnel dang cong khai web Next.js + /api/v1."
+                        "Funnel dang cong khai web Next.js, /api/v1 va /docs."
                         if self.public_web
                         else "Funnel chi cong khai API/docs; web van chay rieng tren may."
                     ),
@@ -129,6 +129,7 @@ class LocalRuntime:
             ),
         }
         self.public_web = public_web
+        self.api_health_url = f"http://127.0.0.1:{api_port}/api/v1/health/ready"
         self.dashboard = ConsoleDashboard(self.services, public_web=public_web)
         self.stop_process = stop_process
         self.started = []
@@ -189,6 +190,7 @@ class LocalRuntime:
                         )
                         if self.public_web:
                             self.dashboard.update("web", url=public_url)
+                            self.dashboard.update("api", url=f"{public_url}/docs")
                         self.public_ready.set()
         finally:
             process.stdout.close()
@@ -232,11 +234,7 @@ class LocalRuntime:
                             return 1
                     if time.monotonic() >= next_health:
                         try:
-                            response = client.get(
-                                self.services["api"].url.replace(
-                                    "/docs", "/api/v1/health/ready"
-                                )
-                            )
+                            response = client.get(self.api_health_url)
                             data = response.json()
                             ready = (
                                 response.status_code == 200

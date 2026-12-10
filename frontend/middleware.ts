@@ -3,6 +3,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import { pageSecurity, securePage } from "@/lib/http-security";
 import { SIMPLE_MODE, isEnabledPath } from "@/lib/product-scope";
 
+function requestOrigin(request: NextRequest): string {
+  const host =
+    request.headers.get("x-forwarded-host")?.split(",")[0].trim() ||
+    request.headers.get("host")?.trim();
+  const proto =
+    request.headers.get("x-forwarded-proto")?.split(",")[0].trim() ||
+    request.nextUrl.protocol.replace(":", "");
+  if (host) return `${proto}://${host}`;
+  return request.nextUrl.origin;
+}
+
 export async function middleware(request: NextRequest) {
   const security = pageSecurity(request);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -22,7 +33,7 @@ export async function middleware(request: NextRequest) {
   }
   if (SIMPLE_MODE && path === "/schedule") {
     return securePage(
-      NextResponse.redirect(new URL("/dashboard", request.url)),
+      NextResponse.redirect(new URL("/dashboard", requestOrigin(request))),
       security.csp,
     );
   }
@@ -33,7 +44,7 @@ export async function middleware(request: NextRequest) {
   if (!url || !key)
     return privatePage
       ? securePage(
-          NextResponse.redirect(new URL("/auth?error=config", request.url)),
+          NextResponse.redirect(new URL("/auth?error=config", requestOrigin(request))),
           security.csp,
         )
       : securePage(
@@ -47,7 +58,8 @@ export async function middleware(request: NextRequest) {
       sameSite: "lax",
       secure:
         process.env.NODE_ENV === "production" ||
-        request.nextUrl.protocol === "https:",
+        (request.headers.get("x-forwarded-proto")?.split(",")[0].trim() ||
+          request.nextUrl.protocol.replace(":", "")) === "https",
     },
     cookies: {
       getAll: () => request.cookies.getAll(),
@@ -74,7 +86,7 @@ export async function middleware(request: NextRequest) {
     },
   });
   const redirect = (target: string) => {
-    const next = NextResponse.redirect(new URL(target, request.url));
+    const next = NextResponse.redirect(new URL(target, requestOrigin(request)));
     response.cookies.getAll().forEach((cookie) => next.cookies.set(cookie));
     next.headers.set("Cache-Control", "private, no-store");
     return securePage(next, security.csp);

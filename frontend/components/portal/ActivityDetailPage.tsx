@@ -24,13 +24,15 @@ export function ActivityDetailPage({ identifier }: { identifier: string }) {
   const [message, setMessage] = useState("");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
-  const gallery = [
-    data?.banner_url || "/legacy/images/act-medical.jpg",
-    "/legacy/images/act-tree.jpg",
-    "/legacy/images/act-books.jpg",
-    "/legacy/images/act-food.jpg",
-    "/legacy/images/act-animal.jpg",
-  ];
+  const gallery = Array.from(
+    new Set([
+      data?.banner_url || "/legacy/images/act-medical.jpg",
+      "/legacy/images/act-tree.jpg",
+      "/legacy/images/act-books.jpg",
+      "/legacy/images/act-food.jpg",
+      "/legacy/images/act-animal.jpg",
+    ]),
+  );
   async function saveFavorite() {
     if (!data) return;
     try {
@@ -155,7 +157,7 @@ export function ActivityDetailPage({ identifier }: { identifier: string }) {
                   {gallery.slice(1, 4).map((image, index) => (
                     <button
                       type="button"
-                      key={image}
+                      key={`${image}-${index}`}
                       onClick={() => setLightboxIndex(index + 1)}
                       aria-label={`Xem ảnh ${index + 1}`}
                     >
@@ -373,7 +375,7 @@ export function ActivityDetailPage({ identifier }: { identifier: string }) {
                     {gallery.map((image, index) => (
                       <button
                         type="button"
-                        key={image}
+                        key={`${image}-${index}`}
                         onClick={() => setLightboxIndex(index)}
                       >
                         <MediaImage
